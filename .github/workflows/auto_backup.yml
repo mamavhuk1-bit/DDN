@@ -1,0 +1,19 @@
+name: Auto Cloud Backup DDN Session
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+    - cron: '58 17 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run DDN to Supabase Backup
+        run: python auto_sync.py
