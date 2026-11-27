@@ -1,6 +1,7 @@
 package com.akter.ddntracker
 
 import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import com.google.gson.JsonParser
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -9,9 +10,18 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.*
+
+data class ClientProfile(
+    val fullName: String,
+    val clientId: String,
+    val phone: String,
+    val address: String,
+    val details: String,
+    val expiry: String,
+    val isActive: Boolean
+)
 
 data class SessionRecord(
     @SerializedName("user_email") val userEmail: String,
@@ -25,16 +35,40 @@ data class SessionRecord(
     @SerializedName("updated_at") val updatedAt: String? = null
 )
 
+data class PaymentRecord(
+    @SerializedName("user_email") val userEmail: String = "",
+    @SerializedName("transaction_datetime") val datetime: String,
+    @SerializedName("advance_amount") val amount: String,
+    @SerializedName("discount_amount") val discount: String,
+    @SerializedName("description") val description: String
+)
+
+data class FullPortalBackup(
+    val userEmail: String,
+    val lastSyncedAt: String,
+    val profile: ClientProfile?,
+    val sessions: List<SessionRecord>,
+    val payments: List<PaymentRecord>
+)
+
 class DdnRepository(
     private val clientId: String,
     private val clientPassword: String,
-    private val supabaseUrl: String,
-    private val supabaseKey: String,
     private val userEmail: String
 ) {
     private val client = OkHttpClient()
-    private val gson = Gson()
+    private val gson: Gson = GsonBuilder().setPrettyPrinting().create()
     private val ddnBaseUrl = "http://soft.ddnbd.com/api/client/7A06D911-E16A-F596-74CB-38C97E1737CB/client-info"
+
+    companion object {
+        const val SUPABASE_URL = "https://qwshtbuvvsxehrkomukd.supabase.co"
+        const val SUPABASE_KEY = "sb_publishable_iFwTS5TmnBxIMqJzIcRXcA_MhTMeKJs"
+        const val BUCKET_NAME = "DDN"
+    }
+
+    private fun safeEmailFolder(): String {
+        return userEmail.trim().lowercase(Locale.US).replace(Regex("[^a-z0-9@._-]"), "_")
+    }
 
     private fun parseSizeToMb(sizeStr: String?): Double {
         if (sizeStr.isNullOrBlank()) return 0.0
@@ -51,16 +85,52 @@ class DdnRepository(
         }
     }
 
+    suspend fun fetchProfile(): ClientProfile? = withContext(Dispatchers.IO) {
+        try {
+            val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=profile"
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext null
+            val root = JsonParser.parseString(body).asJsonObject
+            if (!root.has("client") || root.get("client").isJsonNull) return@withContext null
+            val c = root.getAsJsonObject("client")
+            ClientProfile(
+                fullName = c.get("full_name")?.asString ?: clientId,
+                clientId = c.get("client_id")?.asString ?: clientId,
+                phone = c.get("phone")?.asString ?: "",
+                address = c.get("present_address")?.asString ?: "",
+                details = c.get("details")?.asString ?: "",
+                expiry = c.get("service_end_datetime")?.asString ?: "--",
+                isActive = (c.get("service_status")?.asInt ?: 0) == 1
+            )
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    suspend fun fetchTorchSpeed(): Pair<String, String>? = withContext(Dispatchers.IO) {
+        try {
+            val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=torch"
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext null
+            val torch = JsonParser.parseString(body).asJsonObject
+                .getAsJsonObject("client")
+                ?.getAsJsonObject("original")
+                ?.getAsJsonObject("torch_data") ?: return@withContext null
+            val down = torch.get("total_tx_size")?.asString ?: "0 KB"
+            val up = torch.get("total_rx_size")?.asString ?: "0 KB"
+            Pair(down, up)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     suspend fun fetchLiveSession(): SessionRecord? = withContext(Dispatchers.IO) {
         try {
-            if (clientId.isBlank() || clientPassword.isBlank()) return@withContext null
             val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=live"
-            val request = Request.Builder().url(url).build()
-            val response = client.newCall(request).execute()
-            val body = response.body?.string() ?: return@withContext null
-
-            val root = JsonParser.parseString(body).asJsonObject
-            val original = root.getAsJsonObject("live_status")?.getAsJsonObject("original") ?: return@withContext null
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext null
+            val original = JsonParser.parseString(body).asJsonObject
+                .getAsJsonObject("live_status")?.getAsJsonObject("original") ?: return@withContext null
             val onlineElem = original.get("online") ?: return@withContext null
             if (onlineElem.isJsonNull || !onlineElem.isJsonObject) return@withContext null
 
@@ -71,86 +141,128 @@ class DdnRepository(
             val uploadMb = parseSizeToMb(online.get("interface_rx_byte")?.asString)
 
             val now = Date()
-            val monthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(now)
-            val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
-
             SessionRecord(
-                userEmail = userEmail.ifBlank { "default@gmail.com" },
+                userEmail = userEmail,
                 sessionId = sessionId,
-                month = monthStr,
-                date = dateStr,
+                month = SimpleDateFormat("yyyy-MM", Locale.US).format(now),
+                date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now),
                 uptime = uptime,
                 downloadMb = String.format(Locale.US, "%.2f", downloadMb).toDouble(),
                 uploadMb = String.format(Locale.US, "%.2f", uploadMb).toDouble(),
-                totalMb = String.format(Locale.US, "%.2f", downloadMb + uploadMb).toDouble()
+                totalMb = String.format(Locale.US, "%.2f", downloadMb + uploadMb).toDouble(),
+                updatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now)
             )
         } catch (e: Exception) {
-            e.printStackTrace()
             null
         }
     }
 
-    suspend fun upsertToSupabase(record: SessionRecord): Boolean = withContext(Dispatchers.IO) {
+    suspend fun fetchPaymentHistory(): List<PaymentRecord> = withContext(Dispatchers.IO) {
         try {
-            val cleanUrl = supabaseUrl.trim().trimEnd('/')
-            if (cleanUrl.isBlank() || supabaseKey.isBlank()) return@withContext false
+            val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=payment-history"
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext emptyList()
+            val arr = JsonParser.parseString(body).asJsonArray
+            arr.map { elem ->
+                val obj = elem.asJsonObject
+                PaymentRecord(
+                    userEmail = userEmail,
+                    datetime = obj.get("transaction_datetime")?.asString ?: "",
+                    amount = obj.get("advance_amount")?.asString ?: "0",
+                    discount = obj.get("discount_amount")?.asString ?: "0",
+                    description = obj.get("description")?.asString ?: ""
+                )
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
 
-            val payloadMap = mapOf(
-                "user_email" to record.userEmail,
-                "session_id" to record.sessionId,
-                "month" to record.month,
-                "date" to record.date,
-                "uptime" to record.uptime,
-                "download_mb" to record.downloadMb,
-                "upload_mb" to record.uploadMb,
-                "total_mb" to record.totalMb,
-                "updated_at" to SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
-                }.format(Date())
-            )
+    suspend fun fetchTicketCategories(): Map<String, String> = withContext(Dispatchers.IO) {
+        try {
+            val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=ticket-categories"
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext emptyMap()
+            val cats = JsonParser.parseString(body).asJsonObject.getAsJsonObject("ticket_categories")
+            val map = linkedMapOf<String, String>()
+            cats?.entrySet()?.forEach { map[it.key] = it.value.asString }
+            map
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
 
-            val jsonBody = gson.toJson(payloadMap).toRequestBody("application/json; charset=utf-8".toMediaType())
-            val endpoint = "$cleanUrl/rest/v1/ddn_sessions?on_conflict=user_email,session_id"
-
-            val request = Request.Builder()
+    private suspend fun uploadJsonToBucket(filePath: String, jsonContent: String): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val endpoint = "$SUPABASE_URL/storage/v1/object/$BUCKET_NAME/$filePath"
+            val body = jsonContent.toRequestBody("application/json; charset=utf-8".toMediaType())
+            val req = Request.Builder()
                 .url(endpoint)
-                .addHeader("apikey", supabaseKey.trim())
-                .addHeader("Authorization", "Bearer ${supabaseKey.trim()}")
-                .addHeader("Content-Type", "application/json")
-                .addHeader("Prefer", "resolution=merge-duplicates")
-                .post(jsonBody)
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer $SUPABASE_KEY")
+                .addHeader("x-upsert", "true")
+                .post(body)
                 .build()
-
-            val response = client.newCall(request).execute()
-            response.isSuccessful
+            val res = client.newCall(req).execute()
+            res.isSuccessful
         } catch (e: Exception) {
             e.printStackTrace()
             false
         }
     }
 
+    // DDN বাকেট থেকে পুরনো সেশন লিস্ট পড়ে নতুন সেশন মার্জ করে আবার সেভ করবে
+    suspend fun backupSessionToSupabase(record: SessionRecord): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val existing = fetchCloudSessions().toMutableList()
+            val idx = existing.indexOfFirst { it.sessionId == record.sessionId }
+            if (idx >= 0) {
+                existing[idx] = record
+            } else {
+                existing.add(0, record)
+            }
+            val filePath = "${safeEmailFolder()}/sessions_backup.json"
+            uploadJsonToBucket(filePath, gson.toJson(existing))
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    // প্রোফাইল, সেশন ও পেমেন্ট হিস্ট্রিসহ সম্পূর্ণ ব্যাকআপ ফাইল DDN বাকেটে সেভ করবে
+    suspend fun backupPaymentsToSupabase(payments: List<PaymentRecord>): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val sessions = fetchCloudSessions()
+            val profile = fetchProfile()
+            val fullBackup = FullPortalBackup(
+                userEmail = userEmail,
+                lastSyncedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()),
+                profile = profile,
+                sessions = sessions,
+                payments = payments
+            )
+            val filePath = "${safeEmailFolder()}/full_portal_backup.json"
+            uploadJsonToBucket(filePath, gson.toJson(fullBackup))
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    // DDN বাকেট থেকে সেভ করা সেশন হিস্ট্রি রিড করবে
     suspend fun fetchCloudSessions(): List<SessionRecord> = withContext(Dispatchers.IO) {
         try {
-            val cleanUrl = supabaseUrl.trim().trimEnd('/')
-            if (cleanUrl.isBlank() || supabaseKey.isBlank() || userEmail.isBlank()) return@withContext emptyList()
-
-            val encodedEmail = URLEncoder.encode(userEmail.trim(), "UTF-8")
-            val endpoint = "$cleanUrl/rest/v1/ddn_sessions?user_email=eq.$encodedEmail&order=updated_at.desc"
-
-            val request = Request.Builder()
+            val filePath = "${safeEmailFolder()}/sessions_backup.json"
+            val endpoint = "$SUPABASE_URL/storage/v1/object/$BUCKET_NAME/$filePath"
+            val req = Request.Builder()
                 .url(endpoint)
-                .addHeader("apikey", supabaseKey.trim())
-                .addHeader("Authorization", "Bearer ${supabaseKey.trim()}")
+                .addHeader("apikey", SUPABASE_KEY)
+                .addHeader("Authorization", "Bearer $SUPABASE_KEY")
                 .get()
                 .build()
-
-            val response = client.newCall(request).execute()
-            val body = response.body?.string() ?: return@withContext emptyList()
-            if (!response.isSuccessful) return@withContext emptyList()
-
+            val res = client.newCall(req).execute()
+            if (!res.isSuccessful) return@withContext emptyList()
+            val body = res.body?.string() ?: return@withContext emptyList()
             gson.fromJson(body, Array<SessionRecord>::class.java).toList()
         } catch (e: Exception) {
-            e.printStackTrace()
             emptyList()
         }
     }
