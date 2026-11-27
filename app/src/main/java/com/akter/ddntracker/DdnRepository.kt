@@ -17,8 +17,11 @@ data class ClientProfile(
     val fullName: String,
     val clientId: String,
     val phone: String,
+    val phone2: String,
+    val email: String,
     val address: String,
     val details: String,
+    val joiningDate: String,
     val expiry: String,
     val isActive: Boolean
 )
@@ -49,6 +52,13 @@ data class FullPortalBackup(
     val profile: ClientProfile?,
     val sessions: List<SessionRecord>,
     val payments: List<PaymentRecord>
+)
+
+data class TorchSpeedData(
+    val downLabel: String,
+    val upLabel: String,
+    val downKbps: Float,
+    val upKbps: Float
 )
 
 class DdnRepository(
@@ -97,8 +107,11 @@ class DdnRepository(
                 fullName = c.get("full_name")?.asString ?: clientId,
                 clientId = c.get("client_id")?.asString ?: clientId,
                 phone = c.get("phone")?.asString ?: "",
+                phone2 = c.get("phone2")?.asString ?: "",
+                email = c.get("email")?.asString ?: "",
                 address = c.get("present_address")?.asString ?: "",
                 details = c.get("details")?.asString ?: "",
+                joiningDate = c.get("joining_datetime")?.asString ?: "--",
                 expiry = c.get("service_end_datetime")?.asString ?: "--",
                 isActive = (c.get("service_status")?.asInt ?: 0) == 1
             )
@@ -107,7 +120,7 @@ class DdnRepository(
         }
     }
 
-    suspend fun fetchTorchSpeed(): Pair<String, String>? = withContext(Dispatchers.IO) {
+    suspend fun fetchTorchSpeed(): TorchSpeedData? = withContext(Dispatchers.IO) {
         try {
             val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword&action=torch"
             val res = client.newCall(Request.Builder().url(url).build()).execute()
@@ -116,9 +129,11 @@ class DdnRepository(
                 .getAsJsonObject("client")
                 ?.getAsJsonObject("original")
                 ?.getAsJsonObject("torch_data") ?: return@withContext null
-            val down = torch.get("total_tx_size")?.asString ?: "0 KB"
-            val up = torch.get("total_rx_size")?.asString ?: "0 KB"
-            Pair(down, up)
+            val downLabel = torch.get("total_tx_size")?.asString ?: "0 KB"
+            val upLabel = torch.get("total_rx_size")?.asString ?: "0 KB"
+            val txBytes = torch.get("total_tx")?.asFloat ?: 0f
+            val rxBytes = torch.get("total_rx")?.asFloat ?: 0f
+            TorchSpeedData(downLabel, upLabel, txBytes / 1024f, rxBytes / 1024f)
         } catch (e: Exception) {
             null
         }
@@ -203,23 +218,18 @@ class DdnRepository(
                 .addHeader("x-upsert", "true")
                 .post(body)
                 .build()
-            val res = client.newCall(req).execute()
-            res.isSuccessful
+            client.newCall(req).execute().isSuccessful
         } catch (e: Exception) {
-            e.printStackTrace()
             false
         }
     }
 
     suspend fun backupSessionToSupabase(record: SessionRecord): Boolean = withContext(Dispatchers.IO) {
         try {
+            if (userEmail.isBlank()) return@withContext false
             val existing = fetchCloudSessions().toMutableList()
             val idx = existing.indexOfFirst { it.sessionId == record.sessionId }
-            if (idx >= 0) {
-                existing[idx] = record
-            } else {
-                existing.add(0, record)
-            }
+            if (idx >= 0) existing[idx] = record else existing.add(0, record)
             val filePath = "${safeEmailFolder()}/sessions_backup.json"
             uploadJsonToBucket(filePath, gson.toJson(existing))
         } catch (e: Exception) {
@@ -229,6 +239,7 @@ class DdnRepository(
 
     suspend fun backupPaymentsToSupabase(payments: List<PaymentRecord>): Boolean = withContext(Dispatchers.IO) {
         try {
+            if (userEmail.isBlank()) return@withContext false
             val sessions = fetchCloudSessions()
             val profile = fetchProfile()
             val fullBackup = FullPortalBackup(
@@ -247,6 +258,7 @@ class DdnRepository(
 
     suspend fun fetchCloudSessions(): List<SessionRecord> = withContext(Dispatchers.IO) {
         try {
+            if (userEmail.isBlank()) return@withContext emptyList()
             val filePath = "${safeEmailFolder()}/sessions_backup.json"
             val endpoint = "$SUPABASE_URL/storage/v1/object/$BUCKET_NAME/$filePath"
             val req = Request.Builder()

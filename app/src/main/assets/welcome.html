@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+  body {
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    background: linear-gradient(145deg, #E3F2FD 0%, #EDE7F6 50%, #F3E5F5 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 28px;
+    position: relative;
+  }
+  .circle1 {
+    position: absolute; top: -60px; right: -60px;
+    width: 240px; height: 240px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(106,27,154,0.18), transparent 70%);
+    animation: float 4s ease-in-out infinite;
+  }
+  .circle2 {
+    position: absolute; bottom: -80px; left: -60px;
+    width: 280px; height: 280px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(2,136,209,0.18), transparent 70%);
+    animation: float 5s ease-in-out infinite reverse;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-18px); }
+  }
+  .logo-box {
+    width: 96px; height: 96px; border-radius: 26px;
+    background: #fff; box-shadow: 0 12px 30px rgba(74, 20, 140, 0.18);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 24px; overflow: hidden;
+    animation: popIn 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .logo-box img { width: 100%; height: 100%; object-fit: cover; }
+  .badge {
+    background: #FFFFFF;
+    color: #4A148C;
+    padding: 8px 18px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    margin-bottom: 20px;
+    animation: slideUp 0.8s ease forwards;
+  }
+  .slogan {
+    text-align: center;
+    color: #1A237E;
+    font-size: 38px;
+    font-weight: 900;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
+    animation: slideUp 0.95s ease forwards;
+  }
+  .slogan span {
+    background: linear-gradient(90deg, #6A1B9A, #0288D1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    border-bottom: 4px solid #FFB300;
+    padding-bottom: 2px;
+  }
+  .pill-btn {
+    margin-top: 28px;
+    background: linear-gradient(90deg, #7B1FA2, #512DA8);
+    color: #fff;
+    padding: 12px 28px;
+    border-radius: 50px;
+    font-size: 16px;
+    font-weight: 700;
+    box-shadow: 0 10px 25px rgba(123, 31, 162, 0.35);
+    animation: pulse 1.6s infinite;
+  }
+  .loader-wrap {
+    position: absolute; bottom: 42px; width: 65%;
+    height: 5px; background: rgba(106,27,154,0.15);
+    border-radius: 10px; overflow: hidden;
+  }
+  .loader-bar {
+    height: 100%; width: 40%;
+    background: linear-gradient(90deg, #6A1B9A, #00ACC1);
+    border-radius: 10px;
+    animation: loading 1.4s ease-in-out infinite;
+  }
+  @keyframes popIn { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes slideUp { from { transform: translateY(25px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  @keyframes loading { 0% { transform: translateX(-100%); } 100% { transform: translateX(280%); } }
+</style>
+</head>
+<body>
+  <div class="circle1"></div>
+  <div class="circle2"></div>
+  <div class="logo-box"><img src="logo.png" alt="DDN"></div>
+  <div class="badge">চট্টগ্রাম এর ১ নম্বর নেটওয়ার্ক</div>
+  <div class="slogan">বাধাহীন<br>গতির <span>সেরা</span><br>অভিজ্ঞতা</div>
+  <div class="pill-btn">DDN USER PORTAL</div>
+  <div class="loader-wrap"><div class="loader-bar"></div></div>
+</body>
+</html>

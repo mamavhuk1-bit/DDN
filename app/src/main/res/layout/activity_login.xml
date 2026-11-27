@@ -7,6 +7,7 @@
     android:fillViewport="true">
 
     <LinearLayout
+        android:id="@+id/loginRootLayout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
@@ -14,10 +15,11 @@
         android:padding="24dp">
 
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            app:cardCornerRadius="48dp"
-            app:cardElevation="8dp">
+            android:id="@+id/cardLoginLogo"
+            android:layout_width="100dp"
+            android:layout_height="100dp"
+            app:cardCornerRadius="50dp"
+            app:cardElevation="10dp">
 
             <ImageView
                 android:layout_width="match_parent"
@@ -32,7 +34,7 @@
             android:layout_marginTop="16dp"
             android:text="DDN USER PORTAL"
             android:textColor="#FFFFFF"
-            android:textSize="24sp"
+            android:textSize="25sp"
             android:textStyle="bold"
             android:letterSpacing="0.06" />
 
@@ -40,16 +42,17 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Sign in to access live usage &amp; cloud backup"
+            android:text="চট্টগ্রাম এর ১ নম্বর নেটওয়ার্ক"
             android:textColor="#E1BEE7"
             android:textSize="13sp" />
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardLoginForm"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="10dp">
+            android:layout_marginTop="26dp"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -61,22 +64,21 @@
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="DDN Client ID (e.g. DAG27393)">
+                    android:hint="আপনার DDN USER ID লিখুন">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etLoginClientId"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="text"
-                        android:text="DAG27393" />
+                        android:inputType="text" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:hint="Password"
+                    android:layout_marginTop="16dp"
+                    android:hint="আপনার পাসওয়ার্ড লিখুন"
                     app:endIconMode="password_toggle">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -87,28 +89,16 @@
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <Button
-                    android:id="@+id/btnSelectBackupGmail"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp"
-                    android:text="Select Gmail for Cloud Backup"
-                    android:textAllCaps="false"
-                    android:textColor="#6A1B9A"
-                    app:cornerRadius="14dp"
-                    app:strokeColor="#6A1B9A" />
-
-                <Button
                     android:id="@+id/btnLoginSubmit"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginTop="22dp"
                     android:backgroundTint="#6A1B9A"
                     android:text="LOGIN TO PORTAL"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    app:cornerRadius="14dp" />
+                    app:cornerRadius="16dp" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
