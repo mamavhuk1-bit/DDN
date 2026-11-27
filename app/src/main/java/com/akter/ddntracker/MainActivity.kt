@@ -28,11 +28,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val prefs by lazy { getSharedPreferences("DDN_PREFS", Context.MODE_PRIVATE) }
 
-    private var cachedSessions: List<SessionRecord> = emptyList()
-    private var cachedPayments: List<PaymentRecord> = emptyList()
-    private var cachedProfile: ClientProfile? = null
-    private var cachedTickets: Map<String, String> = emptyMap()
-    private var activeTab = "SESSIONS"
+    private var liveSessionId: String = ""
+    private var liveUptimeSeconds: Long = 0L
+    private var liveDownMb: Double = 0.0
+    private var liveUpMb: Double = 0.0
+    private var liveSyncBadge: String = "Fetching..."
 
     private val themeNames = arrayOf(
         "1. Royal Purple (Default)",
@@ -48,16 +48,16 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val themePalettes = listOf(
-        Triple("#4A00E0", "#8E2DE2", "#EEF2F6"), // 1. Royal Purple
-        Triple("#006064", "#00ACC1", "#E0F7FA"), // 2. Ocean Cyan
-        Triple("#1B5E20", "#43A047", "#E8F5E9"), // 3. Emerald
-        Triple("#BF360C", "#F57C00", "#FFF3E0"), // 4. Sunset
-        Triple("#121212", "#263238", "#181A20"), // 5. Midnight Dark
-        Triple("#880E4F", "#E91E63", "#FCE4EC"), // 6. Crimson
-        Triple("#E65100", "#FFB300", "#FFF8E1"), // 7. Golden
-        Triple("#1A237E", "#3949AB", "#E8EAF6"), // 8. Indigo
-        Triple("#004D40", "#00897B", "#E0F2F1"), // 9. Teal
-        Triple("#6A1B9A", "#D500F9", "#F3E5F5")  // 10. Cyber Magenta
+        Triple("#4A00E0", "#8E2DE2", "#EEF2F6"),
+        Triple("#006064", "#00ACC1", "#E0F7FA"),
+        Triple("#1B5E20", "#43A047", "#E8F5E9"),
+        Triple("#BF360C", "#F57C00", "#FFF3E0"),
+        Triple("#121212", "#263238", "#181A20"),
+        Triple("#880E4F", "#E91E63", "#FCE4EC"),
+        Triple("#E65100", "#FFB300", "#FFF8E1"),
+        Triple("#1A237E", "#3949AB", "#E8EAF6"),
+        Triple("#004D40", "#00897B", "#E0F2F1"),
+        Triple("#6A1B9A", "#D500F9", "#F3E5F5")
     )
 
     private val gmailPickerLauncher = registerForActivityResult(
@@ -83,7 +83,6 @@ class MainActivity : AppCompatActivity() {
         updateGmailUi()
         SessionSyncWorker.schedule(this)
 
-        // Smooth 60fps Entry Animations
         binding.cardLiveGraph.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
         binding.rowUsageCards.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
 
@@ -94,9 +93,7 @@ class MainActivity : AppCompatActivity() {
             gmailPickerLauncher.launch(intent)
         }
 
-        binding.btnThemes.setOnClickListener {
-            showThemePickerDialog()
-        }
+        binding.btnThemes.setOnClickListener { showThemePickerDialog() }
 
         binding.btnLogout.setOnClickListener {
             prefs.edit().putBoolean("IS_LOGGED_IN", false).apply()
@@ -104,11 +101,17 @@ class MainActivity : AppCompatActivity() {
             finish()
         }
 
-        binding.btnTabSessions.setOnClickListener { switchTab("SESSIONS") }
-        binding.btnTabProfile.setOnClickListener { switchTab("PROFILE") }
-        binding.btnTabPayments.setOnClickListener { switchTab("PAYMENTS") }
-        binding.btnTabTickets.setOnClickListener { switchTab("TICKETS") }
-        binding.btnTabAbout.setOnClickListener { switchTab("ABOUT") }
+        // প্রতিটি বাটনের জন্য আলাদা নতুন উইন্ডো খুলবে
+        binding.btnOpenSessions.setOnClickListener { openSubWindow("SESSIONS") }
+        binding.btnOpenProfile.setOnClickListener { openSubWindow("PROFILE") }
+        binding.btnOpenPayments.setOnClickListener { openSubWindow("PAYMENTS") }
+        binding.btnOpenTickets.setOnClickListener { openSubWindow("TICKETS") }
+        binding.btnOpenAbout.setOnClickListener { openSubWindow("ABOUT") }
+
+        // মাসের কার্ডে ক্লিক করলে ওই মাসের দৈনিক (Daily) ব্যবহার দেখাবে
+        binding.cardMonthlyClickable.setOnClickListener {
+            openSubWindow("MONTHLY_DAILY")
+        }
 
         binding.btnBackupNow.setOnClickListener {
             val email = prefs.getString("USER_EMAIL", "") ?: ""
@@ -125,13 +128,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         loadAllPortalData(forceBackupAll = false)
+        startLive1SecondTicker()
         startRealtimeTorchLoop()
     }
 
-    private fun switchTab(tab: String) {
-        activeTab = tab
-        binding.llDynamicContainer.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
-        renderActiveTab()
+    private fun openSubWindow(pageType: String) {
+        val intent = Intent(this, SubPageActivity::class.java)
+        intent.putExtra("PAGE_TYPE", pageType)
+        startActivity(intent)
+        overridePendingTransition(android.R.anim.slide_in_left, android.R.anim.slide_out_right)
     }
 
     private fun showThemePickerDialog() {
@@ -173,17 +178,50 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    // প্রতি ১ সেকেন্ডে লাইভ সময় (Clock) এবং লাইভ Uptime আপডেট করবে
+    private fun startLive1SecondTicker() {
+        val clockFormat = SimpleDateFormat("hh:mm:ss a", Locale.US)
+        lifecycleScope.launch {
+            while (isActive) {
+                binding.tvLiveClock.text = clockFormat.format(Date())
+                if (liveSessionId.isNotBlank()) {
+                    liveUptimeSeconds++
+                    val uptimeStr = DataFormatter.formatSecondsToUptime(liveUptimeSeconds)
+                    binding.tvLiveSessionDetails.text = """
+                        Session ID: $liveSessionId   •   Uptime: $uptimeStr
+                        Session Down: ${DataFormatter.formatMbSmart(liveDownMb)}   |   Session Up: ${DataFormatter.formatMbSmart(liveUpMb)}
+                        $liveSyncBadge
+                    """.trimIndent()
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    // প্রতি ২ সেকেন্ডে লাইভ স্পিড গ্রাফ এবং প্রতি ১০ সেকেন্ডে সার্ভার থেকে আসল সেশন ডেটা রিফ্রেশ
     private fun startRealtimeTorchLoop() {
         val clientId = prefs.getString("CLIENT_ID", "") ?: ""
         val password = prefs.getString("CLIENT_PASS", "") ?: ""
-        val repo = DdnRepository(clientId, password, "")
+        val email = prefs.getString("USER_EMAIL", "") ?: ""
+        val repo = DdnRepository(clientId, password, email)
 
         lifecycleScope.launch {
+            var tickCount = 0
             while (isActive) {
                 val speed = repo.fetchTorchSpeed()
                 if (speed != null) {
                     binding.tvTorchSpeed.text = "↓ ${speed.downLabel}/s   ↑ ${speed.upLabel}/s"
                     binding.speedGraphView.addSpeedSample(speed.downKbps, speed.upKbps)
+                }
+                tickCount++
+                if (tickCount % 5 == 0) {
+                    val live = repo.fetchLiveSession()
+                    if (live != null) {
+                        liveSessionId = live.sessionId
+                        liveUptimeSeconds = DataFormatter.parseUptimeToSeconds(live.uptime)
+                        liveDownMb = live.downloadMb
+                        liveUpMb = live.uploadMb
+                    }
                 }
                 delay(2000)
             }
@@ -201,7 +239,6 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val profile = repo.fetchProfile()
             if (profile != null) {
-                cachedProfile = profile
                 binding.tvHeaderUser.text = "${profile.fullName} • ${profile.clientId}"
                 binding.tvAccountStatus.text = if (profile.isActive) "ACTIVE" else "EXPIRED"
                 binding.tvAccountStatus.setTextColor(if (profile.isActive) Color.parseColor("#A5D6A7") else Color.parseColor("#FFCDD2"))
@@ -210,37 +247,43 @@ class MainActivity : AppCompatActivity() {
 
             val live = repo.fetchLiveSession()
             if (live != null) {
+                liveSessionId = live.sessionId
+                liveUptimeSeconds = DataFormatter.parseUptimeToSeconds(live.uptime)
+                liveDownMb = live.downloadMb
+                liveUpMb = live.uploadMb
+
                 val synced = if (email.isNotBlank()) repo.backupSessionToSupabase(live) else false
-                val statusStr = when {
+                liveSyncBadge = when {
                     email.isBlank() -> "⚠️ Connect Gmail above to save cloud backup"
                     synced -> "✅ Auto-Backed up to DDN Bucket"
                     else -> "⚠️ Cloud sync pending"
                 }
                 binding.tvLiveSessionDetails.text = """
-                    Session ID: ${live.sessionId}   •   Uptime: ${live.uptime}
-                    Session Down: ${live.downloadMb} MB   |   Session Up: ${live.uploadMb} MB
-                    $statusStr
+                    Session ID: $liveSessionId   •   Uptime: ${DataFormatter.formatSecondsToUptime(liveUptimeSeconds)}
+                    Session Down: ${DataFormatter.formatMbSmart(liveDownMb)}   |   Session Up: ${DataFormatter.formatMbSmart(liveUpMb)}
+                    $liveSyncBadge
                 """.trimIndent()
             } else {
+                liveSessionId = ""
                 binding.tvLiveSessionDetails.text = "Not on DDN Wi-Fi right now (Showing DDN Bucket Backup)"
             }
 
-            cachedSessions = repo.fetchCloudSessions()
-            updateDailyAndMonthlyStats(cachedSessions)
+            val sessions = repo.fetchCloudSessions()
+            updateDailyAndMonthlyStats(sessions)
+            renderDashboardSessionsOnly(sessions)
 
-            cachedPayments = repo.fetchPaymentHistory()
-            cachedTickets = repo.fetchTicketCategories()
-
-            if (forceBackupAll && email.isNotBlank() && cachedPayments.isNotEmpty()) {
-                val payBackedUp = repo.backupPaymentsToSupabase(cachedPayments)
-                Toast.makeText(
-                    this@MainActivity,
-                    if (payBackedUp) "✅ Full Portal Backup saved in DDN Bucket!" else "⚠️ Check DDN Bucket Policy",
-                    Toast.LENGTH_SHORT
-                ).show()
+            if (forceBackupAll && email.isNotBlank()) {
+                val payments = repo.fetchPaymentHistory()
+                if (payments.isNotEmpty()) {
+                    val ok = repo.backupPaymentsToSupabase(payments)
+                    Toast.makeText(
+                        this@MainActivity,
+                        if (ok) "✅ Full Portal Backup saved in DDN Bucket!" else "⚠️ Check DDN Bucket Policy",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
 
-            renderActiveTab()
             binding.swipeRefresh.isRefreshing = false
         }
     }
@@ -252,98 +295,41 @@ class MainActivity : AppCompatActivity() {
         val todayList = sessions.filter { it.date == todayStr }
         val todayDownMb = todayList.sumOf { it.downloadMb }
         val todayUpMb = todayList.sumOf { it.uploadMb }
-        val todayTotalGb = (todayDownMb + todayUpMb) / 1024.0
+        val todayTotalMb = todayDownMb + todayUpMb
 
-        binding.tvDailyTotal.text = String.format(Locale.US, "%.2f GB", todayTotalGb)
-        binding.tvDailyBreakdown.text = String.format(Locale.US, "↓ %.0f MB  ↑ %.0f MB", todayDownMb, todayUpMb)
+        binding.tvDailyTotal.text = DataFormatter.formatMbSmart(todayTotalMb)
+        binding.tvDailyBreakdown.text = "↓ ${DataFormatter.formatMbSmart(todayDownMb)}  ↑ ${DataFormatter.formatMbSmart(todayUpMb)}"
 
         val monthList = sessions.filter { it.month == monthStr }
-        val monthDownGb = monthList.sumOf { it.downloadMb } / 1024.0
-        val monthUpGb = monthList.sumOf { it.uploadMb } / 1024.0
-        val monthTotalGb = monthDownGb + monthUpGb
+        val monthDownMb = monthList.sumOf { it.downloadMb }
+        val monthUpMb = monthList.sumOf { it.uploadMb }
+        val monthTotalMb = monthDownMb + monthUpMb
 
-        binding.tvMonthlyLabel.text = "MONTH ($monthStr)"
-        binding.tvMonthlyTotal.text = String.format(Locale.US, "%.2f GB", monthTotalGb)
-        binding.tvMonthlyBreakdown.text = String.format(Locale.US, "↓ %.2fG  ↑ %.2fG (%d)", monthDownGb, monthUpGb, monthList.size)
+        binding.tvMonthlyLabel.text = "MONTH ($monthStr) ↗"
+        binding.tvMonthlyTotal.text = DataFormatter.formatMbSmart(monthTotalMb)
+        binding.tvMonthlyBreakdown.text = "↓ ${DataFormatter.formatMbSmart(monthDownMb)}  ↑ ${DataFormatter.formatMbSmart(monthUpMb)} (${monthList.size})"
     }
 
-    private fun renderActiveTab() {
-        binding.llDynamicContainer.removeAllViews()
-        when (activeTab) {
-            "SESSIONS" -> {
-                binding.tvSectionHeading.text = "DDN Bucket Session History (${cachedSessions.size})"
-                if (cachedSessions.isEmpty()) {
-                    addCard("No Cloud Sessions Yet", "Connect Gmail above and pull down to backup live sessions.", "#6A1B9A")
-                } else {
-                    for (s in cachedSessions) {
-                        addCard(
-                            "📅 ${s.date}   •   Session #${s.sessionId}",
-                            "⏱ Uptime: ${s.uptime}\n⬇️ Download: ${s.downloadMb} MB   |   ⬆️ Upload: ${s.uploadMb} MB\n📊 Total Used: ${s.totalMb} MB",
-                            "#0288D1"
-                        )
-                    }
-                }
-            }
-            "PROFILE" -> {
-                binding.tvSectionHeading.text = "👤 My DDN User Profile"
-                val p = cachedProfile
-                if (p == null) {
-                    addCard("Profile Unavailable", "Pull down to refresh profile data.", "#6A1B9A")
-                } else {
-                    addCard(
-                        "🪪 Personal & Account Information",
-                        "Name: ${p.fullName}\nClient ID: ${p.clientId}\nPrimary Phone: ${p.phone}\nAlt Phone: ${p.phone2}\nEmail: ${p.email}\nJoining Date: ${p.joiningDate}\nExpiry Date: ${p.expiry}",
-                        "#6A1B9A"
-                    )
-                    addCard(
-                        "🏠 Connection Address & Fiber Line",
-                        "Address: ${p.address}\n\nTechnical Details:\n${p.details}",
-                        "#00897B"
-                    )
-                }
-            }
-            "PAYMENTS" -> {
-                binding.tvSectionHeading.text = "💳 Billing & Payment History (${cachedPayments.size})"
-                if (cachedPayments.isEmpty()) {
-                    addCard("No Payment History", "Pull down to refresh billing records.", "#00897B")
-                } else {
-                    for (p in cachedPayments) {
-                        val isCharge = p.amount.startsWith("-")
-                        val accent = if (isCharge) "#D84315" else "#2E7D32"
-                        val label = if (isCharge) "Bill Deducted: ৳${p.amount.removePrefix("-")}" else "Payment Received: ৳${p.amount}"
-                        addCard("💳 $label", "🗓 Date: ${p.datetime}\n📝 ${p.description}", accent)
-                    }
-                }
-            }
-            "TICKETS" -> {
-                binding.tvSectionHeading.text = "🎫 Support Ticket Categories"
-                for ((id, name) in cachedTickets) {
-                    addCard("🎫 Category #$id: $name", "Tap to view support instructions for $name", "#E65100") {
-                        AlertDialog.Builder(this)
-                            .setTitle("Support: $name")
-                            .setMessage("Category ID: $id\nUser ID: ${cachedProfile?.clientId}\n\nContact DDN Support with this Category ID for priority resolution.")
-                            .setPositiveButton("OK", null)
-                            .show()
-                    }
-                }
-            }
-            "ABOUT" -> {
-                binding.tvSectionHeading.text = "ℹ️ About DDN User Portal"
-                val card = addCard(
-                    "🚀 Engineered with Modern AI & Dev Stack",
-                    "এই অ্যাপ্লিকেশনটি অত্যাধুনিক প্রযুক্তির সমন্বয়ে ডেভেলপ করা হয়েছে:\n\n" +
-                    "💻 Visual Studio Code (VS Code): সম্পূর্ণ প্রজেক্ট আর্কিটেকচার, Kotlin কোডিং এবং UI ডিজাইন এডিটিং পরিবেশ।\n\n" +
-                    "🤖 Gemini AI: রিয়েল-টাইম API ইন্টিগ্রেশন, 60fps লাইভ গ্রাফ লজিক এবং স্মার্ট অটোমেশন কোড জেনারেশন।\n\n" +
-                    "🐙 GitHub & GitHub Actions: সোর্স কোড ভার্সন কন্ট্রোল এবং অটোমেটেড ক্লাউড APK বিল্ড পাইপলাইন।\n\n" +
-                    "☁️ Supabase Cloud Storage: নিরাপদ ও আজীবন স্থায়ী DDN বাকেট ব্যাকআপ সিস্টেম।",
-                    "#4A00E0"
-                )
-                card.startAnimation(AnimationUtils.loadAnimation(this, R.anim.pulse_scale))
-            }
+    // ড্যাশবোর্ডের নিচে সবসময় শুধু সেশন হিস্ট্রি দেখাবে (অন্য বাটনগুলো আলাদা উইন্ডোতে খুলবে)
+    private fun renderDashboardSessionsOnly(sessions: List<SessionRecord>) {
+        binding.llDashboardSessions.removeAllViews()
+        binding.tvSectionHeading.text = "Recent Cloud Sessions (${sessions.size})"
+
+        if (sessions.isEmpty()) {
+            addSessionCard("No Cloud Sessions Yet", "Connect Gmail above and pull down to backup live sessions.", "#6A1B9A")
+            return
+        }
+
+        for (s in sessions.take(5)) {
+            addSessionCard(
+                "📅 ${s.date}   •   Session #${s.sessionId}",
+                "⏱ Uptime: ${s.uptime}\n⬇️ Download: ${DataFormatter.formatMbSmart(s.downloadMb)}   |   ⬆️ Upload: ${DataFormatter.formatMbSmart(s.uploadMb)}\n📊 Total Used: ${DataFormatter.formatMbSmart(s.totalMb)}",
+                "#0288D1"
+            )
         }
     }
 
-    private fun addCard(title: String, body: String, stripeColorHex: String, onClick: (() -> Unit)? = null): MaterialCardView {
+    private fun addSessionCard(title: String, body: String, stripeColorHex: String) {
         val card = MaterialCardView(this).apply {
             radius = 28f
             cardElevation = 4f
@@ -353,31 +339,25 @@ class MainActivity : AppCompatActivity() {
             )
             params.setMargins(0, 0, 0, 22)
             layoutParams = params
-            if (onClick != null) setOnClickListener { onClick() }
+            setOnClickListener { openSubWindow("SESSIONS") }
         }
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val colorBar = android.view.View(this).apply {
             layoutParams = LinearLayout.LayoutParams(16, LinearLayout.LayoutParams.MATCH_PARENT)
             setBackgroundColor(Color.parseColor(stripeColorHex))
         }
-
         val textCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 26, 32, 26)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-
         val tvTitle = TextView(this).apply {
             text = title
             textSize = 14.5f
             setTextColor(Color.parseColor("#111827"))
             setTypeface(null, android.graphics.Typeface.BOLD)
         }
-
         val tvBody = TextView(this).apply {
             text = body
             textSize = 13f
@@ -391,7 +371,6 @@ class MainActivity : AppCompatActivity() {
         row.addView(colorBar)
         row.addView(textCol)
         card.addView(row)
-        binding.llDynamicContainer.addView(card)
-        return card
+        binding.llDashboardSessions.addView(card)
     }
 }
