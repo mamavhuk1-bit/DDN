@@ -10,44 +10,39 @@ class SpeedGraphView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
-    private val downHistory = ArrayDeque<Float>(25)
-    private val upHistory = ArrayDeque<Float>(25)
+    private val samples = ArrayDeque<Float>(12)
 
-    private val downLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#00E676")
-        strokeWidth = 6f
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-
-    private val upLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#FFEA00")
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#10B981")
         strokeWidth = 5f
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#34D399")
+        style = Paint.Style.FILL
+    }
+    private val valTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#34D399")
+        textSize = 24f
+        textAlign = Paint.Align.CENTER
+    }
+    private val axisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.parseColor("#64748B")
+        textSize = 24f
+    }
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#33FFFFFF")
+        color = Color.parseColor("#1E293B")
         strokeWidth = 2f
     }
 
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
     init {
-        repeat(20) {
-            downHistory.addLast(0f)
-            upHistory.addLast(0f)
-        }
+        repeat(9) { samples.addLast(0f) }
     }
 
-    fun addSpeedSample(downKbps: Float, upKbps: Float) {
-        if (downHistory.size >= 20) downHistory.removeFirst()
-        if (upHistory.size >= 20) upHistory.removeFirst()
-        downHistory.addLast(downKbps)
-        upHistory.addLast(upKbps)
+    fun addSpeedSample(kbps: Float) {
+        if (samples.size >= 9) samples.removeFirst()
+        samples.addLast(kbps)
         postInvalidateOnAnimation()
     }
 
@@ -57,58 +52,42 @@ class SpeedGraphView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // Subtle Grid Lines
-        for (i in 1..3) {
-            val y = h * i / 4f
-            canvas.drawLine(0f, y, w, y, gridPaint)
-        }
+        val leftPad = 75f
+        val topPad = 36f
+        val bottomPad = 24f
+        val chartH = h - topPad - bottomPad
+        val chartW = w - leftPad - 24f
 
-        val maxVal = max(100f, max(downHistory.maxOrNull() ?: 100f, upHistory.maxOrNull() ?: 100f) * 1.2f)
+        val maxKbps = max(500f, (samples.maxOrNull() ?: 500f) * 1.25f)
+        val maxLbl = if (maxKbps >= 1024f) String.format("%.0fM", maxKbps / 1024f) else "${maxKbps.toInt()}K"
+        val midLbl = if (maxKbps / 2f >= 1024f) String.format("%.1fM", (maxKbps / 2f) / 1024f) else "${(maxKbps / 2f).toInt()}K"
 
-        drawSmoothCurve(canvas, downHistory.toList(), maxVal, w, h, downLinePaint, true)
-        drawSmoothCurve(canvas, upHistory.toList(), maxVal, w, h, upLinePaint, false)
-    }
+        canvas.drawText(maxLbl, 8f, topPad + 8f, axisPaint)
+        canvas.drawText(midLbl, 8f, topPad + chartH / 2f + 8f, axisPaint)
+        canvas.drawText("0", 24f, topPad + chartH, axisPaint)
 
-    private fun drawSmoothCurve(
-        canvas: Canvas,
-        data: List<Float>,
-        maxVal: Float,
-        w: Float,
-        h: Float,
-        paint: Paint,
-        withFill: Boolean
-    ) {
-        if (data.size < 2) return
+        canvas.drawLine(leftPad, topPad, w - 16f, topPad, gridPaint)
+        canvas.drawLine(leftPad, topPad + chartH / 2f, w - 16f, topPad + chartH / 2f, gridPaint)
+        canvas.drawLine(leftPad, topPad + chartH, w - 16f, topPad + chartH, gridPaint)
+
+        val list = samples.toList()
+        if (list.size < 2) return
+        val stepX = chartW / (list.size - 1)
         val path = Path()
-        val stepX = w / (data.size - 1)
 
-        var prevX = 0f
-        var prevY = h - (data[0] / maxVal) * (h - 16f) - 8f
-        path.moveTo(prevX, prevY)
-
-        for (i in 1 until data.size) {
-            val curX = i * stepX
-            val curY = h - (data[i] / maxVal) * (h - 16f) - 8f
-            val midX = (prevX + curX) / 2f
-            path.cubicTo(midX, prevY, midX, curY, curX, curY)
-            prevX = curX
-            prevY = curY
+        list.forEachIndexed { i, v ->
+            val x = leftPad + i * stepX
+            val y = topPad + chartH - (v / maxKbps) * chartH
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
         }
+        canvas.drawPath(path, linePaint)
 
-        if (withFill) {
-            val fillPath = Path(path)
-            fillPath.lineTo(w, h)
-            fillPath.lineTo(0f, h)
-            fillPath.close()
-            fillPaint.shader = LinearGradient(
-                0f, 0f, 0f, h,
-                Color.parseColor("#5500E676"),
-                Color.TRANSPARENT,
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawPath(fillPath, fillPaint)
+        list.forEachIndexed { i, v ->
+            val x = leftPad + i * stepX
+            val y = topPad + chartH - (v / maxKbps) * chartH
+            canvas.drawCircle(x, y, 7f, dotPaint)
+            val ptLbl = if (v >= 1024f) String.format("%.1fM", v / 1024f) else String.format("%.0fK", v)
+            canvas.drawText(ptLbl, x, y - 14f, valTextPaint)
         }
-
-        canvas.drawPath(path, paint)
     }
 }
