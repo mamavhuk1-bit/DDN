@@ -211,7 +211,6 @@ class DdnRepository(
         }
     }
 
-    // DDN বাকেট থেকে পুরনো সেশন লিস্ট পড়ে নতুন সেশন মার্জ করে আবার সেভ করবে
     suspend fun backupSessionToSupabase(record: SessionRecord): Boolean = withContext(Dispatchers.IO) {
         try {
             val existing = fetchCloudSessions().toMutableList()
@@ -228,7 +227,6 @@ class DdnRepository(
         }
     }
 
-    // প্রোফাইল, সেশন ও পেমেন্ট হিস্ট্রিসহ সম্পূর্ণ ব্যাকআপ ফাইল DDN বাকেটে সেভ করবে
     suspend fun backupPaymentsToSupabase(payments: List<PaymentRecord>): Boolean = withContext(Dispatchers.IO) {
         try {
             val sessions = fetchCloudSessions()
@@ -247,7 +245,6 @@ class DdnRepository(
         }
     }
 
-    // DDN বাকেট থেকে সেভ করা সেশন হিস্ট্রি রিড করবে
     suspend fun fetchCloudSessions(): List<SessionRecord> = withContext(Dispatchers.IO) {
         try {
             val filePath = "${safeEmailFolder()}/sessions_backup.json"

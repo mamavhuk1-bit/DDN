@@ -7,17 +7,15 @@ import java.util.concurrent.TimeUnit
 class SessionSyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("DDN_PREFS", Context.MODE_PRIVATE)
-        val clientId = prefs.getString("CLIENT_ID", "DAG27393") ?: "DAG27393"
-        val password = prefs.getString("CLIENT_PASS", "01571305606") ?: "01571305606"
-        val supaUrl = prefs.getString("SUPA_URL", "https://qwshtbuvvsxehrkomukd.supabase.co") ?: "https://qwshtbuvvsxehrkomukd.supabase.co"
-        val supaKey = prefs.getString("SUPA_KEY", "sb_publishable_iFwTS5TmnBxIMqJzIcRXcA_MhTMeKJs") ?: "sb_publishable_iFwTS5TmnBxIMqJzIcRXcA_MhTMeKJs"
+        val clientId = prefs.getString("CLIENT_ID", "") ?: ""
+        val password = prefs.getString("CLIENT_PASS", "") ?: ""
         val email = prefs.getString("USER_EMAIL", "") ?: ""
 
-        if (email.isBlank()) return Result.retry()
+        if (clientId.isBlank() || email.isBlank()) return Result.retry()
 
-        val repo = DdnRepository(clientId, password, supaUrl, supaKey, email)
-        val liveSession = repo.fetchLiveSession() ?: return Result.retry()
-        val ok = repo.upsertToSupabase(liveSession)
+        val repo = DdnRepository(clientId, password, email)
+        val live = repo.fetchLiveSession() ?: return Result.retry()
+        val ok = repo.backupSessionToSupabase(live)
         return if (ok) Result.success() else Result.retry()
     }
 
@@ -30,7 +28,7 @@ class SessionSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
                 .setConstraints(constraints)
                 .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "DDN_SUPA_SYNC",
+                "DDN_SUPA_AUTO_BACKUP",
                 ExistingPeriodicWorkPolicy.KEEP,
                 req
             )

@@ -1,12 +1,12 @@
 package com.akter.ddntracker
 
-import android.accounts.AccountManager
-import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.widget.*
-import androidx.activity.result.contract.ActivityResultContracts
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -21,26 +21,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val prefs by lazy { getSharedPreferences("DDN_PREFS", Context.MODE_PRIVATE) }
 
-    companion object {
-        const val DEFAULT_CLIENT_ID = "DAG27393"
-        const val DEFAULT_CLIENT_PASS = "01571305606"
-        const val DEFAULT_SUPA_URL = "https://qwshtbuvvsxehrkomukd.supabase.co"
-        const val DEFAULT_SUPA_KEY = "sb_publishable_iFwTS5TmnBxIMqJzIcRXcA_MhTMeKJs"
-    }
-
-    private val accountPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val email = result.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-            if (!email.isNullOrBlank()) {
-                prefs.edit().putString("USER_EMAIL", email).apply()
-                updateHeaderUi()
-                refreshAllData()
-                Toast.makeText(this, "Connected: $email", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    private var cachedSessions: List<SessionRecord> = emptyList()
+    private var cachedPayments: List<PaymentRecord> = emptyList()
+    private var cachedProfile: ClientProfile? = null
+    private var cachedTickets: Map<String, String> = emptyMap()
+    private var activeTab = "SESSIONS"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,179 +33,230 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         SessionSyncWorker.schedule(this)
-        updateHeaderUi()
 
-        binding.btnPickGmail.setOnClickListener {
-            val intent = AccountManager.newChooseAccountIntent(
-                null, null, arrayOf("com.google"), null, null, null, null
-            )
-            accountPickerLauncher.launch(intent)
+        binding.btnLogout.setOnClickListener {
+            prefs.edit().putBoolean("IS_LOGGED_IN", false).apply()
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
 
-        binding.btnSettings.setOnClickListener {
-            showSetupDialog()
+        binding.btnTabDashboard.setOnClickListener {
+            activeTab = "SESSIONS"
+            renderActiveTab()
+        }
+        binding.btnTabSessions.setOnClickListener {
+            activeTab = "SESSIONS"
+            renderActiveTab()
+        }
+        binding.btnTabPayments.setOnClickListener {
+            activeTab = "PAYMENTS"
+            renderActiveTab()
+        }
+        binding.btnTabTickets.setOnClickListener {
+            activeTab = "TICKETS"
+            renderActiveTab()
+        }
+
+        binding.btnBackupNow.setOnClickListener {
+            Toast.makeText(this, "Saving full backup to DDN bucket...", Toast.LENGTH_SHORT).show()
+            loadAllPortalData(forceBackupAll = true)
         }
 
         binding.swipeRefresh.setOnRefreshListener {
-            refreshAllData()
+            loadAllPortalData(forceBackupAll = false)
         }
 
-        val savedEmail = prefs.getString("USER_EMAIL", "") ?: ""
-        if (savedEmail.isBlank()) {
-            val intent = AccountManager.newChooseAccountIntent(
-                null, null, arrayOf("com.google"), null, null, null, null
-            )
-            accountPickerLauncher.launch(intent)
-        } else {
-            refreshAllData()
-        }
+        loadAllPortalData(forceBackupAll = false)
     }
 
-    private fun updateHeaderUi() {
-        val email = prefs.getString("USER_EMAIL", "") ?: ""
-        binding.tvGmailStatus.text = if (email.isNotBlank()) "Gmail: $email" else "Gmail: Tap 'Select Gmail' to start backup"
-    }
-
-    private fun showSetupDialog() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 32, 48, 16)
-        }
-
-        val etClientId = EditText(this).apply {
-            hint = "DDN Client ID"
-            setText(prefs.getString("CLIENT_ID", DEFAULT_CLIENT_ID))
-        }
-        val etPassword = EditText(this).apply {
-            hint = "DDN Password"
-            setText(prefs.getString("CLIENT_PASS", DEFAULT_CLIENT_PASS))
-        }
-        val etSupaUrl = EditText(this).apply {
-            hint = "Supabase Project URL"
-            setText(prefs.getString("SUPA_URL", DEFAULT_SUPA_URL))
-        }
-        val etSupaKey = EditText(this).apply {
-            hint = "Supabase Publishable Key"
-            setText(prefs.getString("SUPA_KEY", DEFAULT_SUPA_KEY))
-        }
-
-        layout.addView(etClientId)
-        layout.addView(etPassword)
-        layout.addView(etSupaUrl)
-        layout.addView(etSupaKey)
-
-        AlertDialog.Builder(this)
-            .setTitle("DDN & Supabase Config")
-            .setView(layout)
-            .setPositiveButton("Save & Sync") { _, _ ->
-                prefs.edit()
-                    .putString("CLIENT_ID", etClientId.text.toString().trim())
-                    .putString("CLIENT_PASS", etPassword.text.toString().trim())
-                    .putString("SUPA_URL", etSupaUrl.text.toString().trim())
-                    .putString("SUPA_KEY", etSupaKey.text.toString().trim())
-                    .apply()
-                refreshAllData()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun refreshAllData() {
-        val clientId = prefs.getString("CLIENT_ID", DEFAULT_CLIENT_ID) ?: DEFAULT_CLIENT_ID
-        val password = prefs.getString("CLIENT_PASS", DEFAULT_CLIENT_PASS) ?: DEFAULT_CLIENT_PASS
-        val supaUrl = prefs.getString("SUPA_URL", DEFAULT_SUPA_URL) ?: DEFAULT_SUPA_URL
-        val supaKey = prefs.getString("SUPA_KEY", DEFAULT_SUPA_KEY) ?: DEFAULT_SUPA_KEY
+    private fun loadAllPortalData(forceBackupAll: Boolean) {
+        val clientId = prefs.getString("CLIENT_ID", "") ?: ""
+        val password = prefs.getString("CLIENT_PASS", "") ?: ""
         val email = prefs.getString("USER_EMAIL", "") ?: ""
 
-        if (email.isBlank()) {
-            binding.swipeRefresh.isRefreshing = false
-            binding.tvLiveSessionInfo.text = "Tap 'Select Gmail' above to link your backup account."
-            return
-        }
-
+        binding.tvCloudBadge.text = email
         binding.swipeRefresh.isRefreshing = true
-        val repo = DdnRepository(clientId, password, supaUrl, supaKey, email)
+
+        val repo = DdnRepository(clientId, password, email)
 
         lifecycleScope.launch {
-            val live = repo.fetchLiveSession()
-            if (live != null) {
-                val synced = repo.upsertToSupabase(live)
-                val syncBadge = if (synced) "✅ Backed up to Supabase" else "⚠️ Cloud sync failed (Check Supabase RLS/Network)"
-                binding.tvLiveSessionInfo.text = """
-                    Session ID: ${live.sessionId}
-                    Uptime: ${live.uptime}
-                    Download: ${live.downloadMb} MB  |  Upload: ${live.uploadMb} MB
-                    Status: $syncBadge
-                """.trimIndent()
-            } else {
-                binding.tvLiveSessionInfo.text = "Offline or not on DDN Wi-Fi (Showing Cloud Backup below)"
+            val profile = repo.fetchProfile()
+            if (profile != null) {
+                cachedProfile = profile
+                binding.tvHeaderUser.text = "${profile.fullName} (${profile.clientId})"
+                binding.tvAccountStatus.text = if (profile.isActive) "ACTIVE" else "EXPIRED"
+                binding.tvAccountStatus.setTextColor(if (profile.isActive) Color.parseColor("#A5D6A7") else Color.parseColor("#FFCDD2"))
+                binding.tvExpiryDate.text = profile.expiry.take(10)
             }
 
-            val sessions = repo.fetchCloudSessions()
-            renderDashboard(sessions)
+            val speed = repo.fetchTorchSpeed()
+            if (speed != null) {
+                binding.tvTorchSpeed.text = "↓ ${speed.first}/s   ↑ ${speed.second}/s"
+            }
+
+            val live = repo.fetchLiveSession()
+            if (live != null) {
+                val synced = repo.backupSessionToSupabase(live)
+                val statusStr = if (synced) "✅ Backed up to DDN Bucket" else "⚠️ Check DDN Bucket Policy"
+                binding.tvLiveSessionDetails.text = """
+                    Session ID: ${live.sessionId}   •   Uptime: ${live.uptime}
+                    Session Down: ${live.downloadMb} MB   |   Session Up: ${live.uploadMb} MB
+                    $statusStr
+                """.trimIndent()
+            } else {
+                binding.tvLiveSessionDetails.text = "Not on DDN Wi-Fi right now (Showing DDN Bucket Backup)"
+            }
+
+            cachedSessions = repo.fetchCloudSessions()
+            updateDailyAndMonthlyStats(cachedSessions)
+
+            cachedPayments = repo.fetchPaymentHistory()
+            cachedTickets = repo.fetchTicketCategories()
+
+            if (forceBackupAll && cachedPayments.isNotEmpty()) {
+                val payBackedUp = repo.backupPaymentsToSupabase(cachedPayments)
+                Toast.makeText(
+                    this@MainActivity,
+                    if (payBackedUp) "✅ Full Portal Backup saved in DDN Bucket!" else "⚠️ Check DDN Bucket Policy in Supabase",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+
+            renderActiveTab()
             binding.swipeRefresh.isRefreshing = false
         }
     }
 
-    private fun renderDashboard(sessions: List<SessionRecord>) {
-        val currentMonth = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-        binding.tvMonthTitle.text = "Monthly Usage ($currentMonth)"
+    private fun updateDailyAndMonthlyStats(sessions: List<SessionRecord>) {
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val monthStr = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
 
-        val monthly = sessions.filter { it.month == currentMonth }
-        val downGb = monthly.sumOf { it.downloadMb } / 1024.0
-        val upGb = monthly.sumOf { it.uploadMb } / 1024.0
-        val totalGb = downGb + upGb
+        val todayList = sessions.filter { it.date == todayStr }
+        val todayDownMb = todayList.sumOf { it.downloadMb }
+        val todayUpMb = todayList.sumOf { it.uploadMb }
+        val todayTotalGb = (todayDownMb + todayUpMb) / 1024.0
 
-        binding.tvMonthlyDown.text = String.format(Locale.US, "%.2f GB", downGb)
-        binding.tvMonthlyUp.text = String.format(Locale.US, "%.2f GB", upGb)
-        binding.tvMonthlyTotal.text = String.format(Locale.US, "%.2f GB (%d)", totalGb, monthly.size)
+        binding.tvDailyTotal.text = String.format(Locale.US, "%.2f GB", todayTotalGb)
+        binding.tvDailyBreakdown.text = String.format(Locale.US, "↓ %.0f MB  ↑ %.0f MB", todayDownMb, todayUpMb)
 
-        binding.llSessionContainer.removeAllViews()
-        if (sessions.isEmpty()) {
-            val emptyTv = TextView(this).apply {
-                text = "No sessions backed up yet. Pull down to sync."
-                setTextColor(Color.GRAY)
-                setPadding(8, 16, 8, 16)
+        val monthList = sessions.filter { it.month == monthStr }
+        val monthDownGb = monthList.sumOf { it.downloadMb } / 1024.0
+        val monthUpGb = monthList.sumOf { it.uploadMb } / 1024.0
+        val monthTotalGb = monthDownGb + monthUpGb
+
+        binding.tvMonthlyLabel.text = "MONTH ($monthStr)"
+        binding.tvMonthlyTotal.text = String.format(Locale.US, "%.2f GB", monthTotalGb)
+        binding.tvMonthlyBreakdown.text = String.format(Locale.US, "↓ %.2fG  ↑ %.2fG (%d)", monthDownGb, monthUpGb, monthList.size)
+    }
+
+    private fun renderActiveTab() {
+        binding.llDynamicContainer.removeAllViews()
+        when (activeTab) {
+            "SESSIONS" -> {
+                binding.tvSectionHeading.text = "DDN Bucket Session History (${cachedSessions.size})"
+                if (cachedSessions.isEmpty()) {
+                    addCard("No Sessions Found", "Connect to DDN Wi-Fi and pull down to sync.", "#6A1B9A")
+                } else {
+                    for (s in cachedSessions) {
+                        addCard(
+                            "📅 ${s.date}   •   Session #${s.sessionId}",
+                            "⏱ Uptime: ${s.uptime}\n⬇️ Download: ${s.downloadMb} MB   |   ⬆️ Upload: ${s.uploadMb} MB\n📊 Total Used: ${s.totalMb} MB",
+                            "#0288D1"
+                        )
+                    }
+                }
             }
-            binding.llSessionContainer.addView(emptyTv)
-            return
+            "PAYMENTS" -> {
+                binding.tvSectionHeading.text = "Billing & Payment History (${cachedPayments.size})"
+                if (cachedPayments.isEmpty()) {
+                    addCard("No Payment History", "Pull down to refresh billing records.", "#00897B")
+                } else {
+                    for (p in cachedPayments) {
+                        val isCharge = p.amount.startsWith("-")
+                        val accent = if (isCharge) "#D84315" else "#2E7D32"
+                        val label = if (isCharge) "Bill Deducted: ৳${p.amount.removePrefix("-")}" else "Payment Received: ৳${p.amount}"
+                        addCard(
+                            "💳 $label",
+                            "🗓 Date: ${p.datetime}\n📝 ${p.description}",
+                            accent
+                        )
+                    }
+                }
+            }
+            "TICKETS" -> {
+                binding.tvSectionHeading.text = "Support Categories & Line Info"
+                cachedProfile?.let { prof ->
+                    addCard(
+                        "🔌 Fiber & ONU Technical Details",
+                        "Address: ${prof.address}\nPhone: ${prof.phone}\n\n${prof.details}",
+                        "#4A00E0"
+                    )
+                }
+                for ((id, name) in cachedTickets) {
+                    addCard(
+                        "🎫 Ticket Category #$id: $name",
+                        "Tap to view support details for $name",
+                        "#E65100"
+                    ) {
+                        AlertDialog.Builder(this)
+                            .setTitle("Support Ticket: $name")
+                            .setMessage("Category ID: $id\nAccount: ${cachedProfile?.clientId}\n\nCall DDN Support with this Category ID for faster service.")
+                            .setPositiveButton("OK", null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun addCard(title: String, body: String, stripeColorHex: String, onClick: (() -> Unit)? = null) {
+        val card = MaterialCardView(this).apply {
+            radius = 28f
+            cardElevation = 3f
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.setMargins(0, 0, 0, 22)
+            layoutParams = params
+            if (onClick != null) setOnClickListener { onClick() }
         }
 
-        for (s in sessions) {
-            val card = MaterialCardView(this).apply {
-                radius = 24f
-                cardElevation = 2f
-                val params = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                params.setMargins(0, 0, 0, 20)
-                layoutParams = params
-            }
-
-            val inner = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(32, 28, 32, 28)
-            }
-
-            val title = TextView(this).apply {
-                text = "Date: ${s.date}  •  ID: ${s.sessionId}"
-                textSize = 14f
-                setTextColor(Color.parseColor("#111827"))
-                setTypeface(null, android.graphics.Typeface.BOLD)
-            }
-
-            val details = TextView(this).apply {
-                text = "Uptime: ${s.uptime}\nDown: ${s.downloadMb} MB   |   Up: ${s.uploadMb} MB   |   Total: ${s.totalMb} MB"
-                textSize = 13f
-                setTextColor(Color.parseColor("#4B5563"))
-                setPadding(0, 8, 0, 0)
-            }
-
-            inner.addView(title)
-            inner.addView(details)
-            card.addView(inner)
-            binding.llSessionContainer.addView(card)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
         }
+
+        val colorBar = android.view.View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(16, LinearLayout.LayoutParams.MATCH_PARENT)
+            setBackgroundColor(Color.parseColor(stripeColorHex))
+        }
+
+        val textCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(32, 26, 32, 26)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = title
+            textSize = 14.5f
+            setTextColor(Color.parseColor("#111827"))
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+
+        val tvBody = TextView(this).apply {
+            text = body
+            textSize = 13f
+            setTextColor(Color.parseColor("#4B5563"))
+            setPadding(0, 10, 0, 0)
+            setLineSpacing(4f, 1f)
+        }
+
+        textCol.addView(tvTitle)
+        textCol.addView(tvBody)
+        row.addView(colorBar)
+        row.addView(textCol)
+        card.addView(row)
+        binding.llDynamicContainer.addView(card)
     }
 }
