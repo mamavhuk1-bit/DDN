@@ -44,7 +44,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedMonthForDrilldown: String? = null
 
     private val themeNames = arrayOf(
-        "1. DDN Royal Purple & Cyan (Default)",
+        "1. DDN Official Deep Purple (Default)",
         "2. Emerald Matrix Green",
         "3. Deep Ocean Blue",
         "4. Sunset Crimson Orange",
@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val themePalettes = listOf(
-        Triple("#4A148C", "#006064", "#8B5CF6"),
+        Triple("#7E22CE", "#3B0764", "#C084FC"),
         Triple("#064E3B", "#047857", "#10B981"),
         Triple("#0C4A6E", "#0284C7", "#38BDF8"),
         Triple("#7C2D12", "#EA580C", "#F97316"),

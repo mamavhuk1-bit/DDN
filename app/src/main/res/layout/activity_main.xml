@@ -4,14 +4,14 @@
     android:id="@+id/rootDarkContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B101D">
+    android:background="#220249">
 
     <!-- Top Fixed App Bar (Logo + DDN USER PORTAL + Theme, Refresh, Logout Icons) -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#0F172A"
+        android:background="#2B0459"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -49,7 +49,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Online • Connecting..."
-                android:textColor="#38BDF8"
+                android:textColor="#E879F9"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -85,7 +85,7 @@
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_below="@id/topBar"
-        android:background="#8B5CF6" />
+        android:background="#C084FC" />
 
     <!-- Main Scrollable Content Area above Bottom Nav -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
@@ -290,7 +290,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="0.00 MB"
-                                    android:textColor="#38BDF8"
+                                    android:textColor="#E879F9"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -358,7 +358,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="● Down   ● Up"
-                                android:textColor="#38BDF8"
+                                android:textColor="#E879F9"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -757,7 +757,7 @@
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_alignParentBottom="true"
-        android:background="#0F172A"
+        android:background="#2B0459"
         android:gravity="center"
         android:orientation="horizontal"
         android:weightSum="6">
