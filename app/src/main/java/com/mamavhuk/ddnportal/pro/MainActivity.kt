@@ -383,6 +383,7 @@ class MainActivity : AppCompatActivity() {
             val live = repo.fetchLiveSession()
             if (live != null) {
                 activeSessionId = live.sessionId
+                    if (!live.oltInfo.isNullOrBlank()) binding.fiberStatusView.oltName = live.oltInfo
                 activeUptimeSec = DataFormatter.parseUptimeToSeconds(live.uptime)
                 activeDownMb = live.downloadMb
                 activeUpMb = live.uploadMb

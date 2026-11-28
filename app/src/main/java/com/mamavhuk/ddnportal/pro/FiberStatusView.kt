@@ -11,6 +11,8 @@ class FiberStatusView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
+    var oltName: String = ""
+        set(value) { field = value; invalidate() }
     var isOnline: Boolean = true
         set(value) {
             if (field != value) {
@@ -114,6 +116,15 @@ class FiberStatusView @JvmOverloads constructor(
             canvas.drawCircle(startX, centerY, 12f * d, nodeStroke)
             labelPaint.color = Color.parseColor("#A7F3D0")
             canvas.drawText("OLT", startX, centerY + 3.5f * d, labelPaint)
+        if (oltName.isNotBlank()) {
+            val origSz = labelPaint.textSize
+            val origAlign = labelPaint.textAlign
+            labelPaint.textSize = 7.5f * d
+            labelPaint.textAlign = android.graphics.Paint.Align.LEFT
+            canvas.drawText(oltName, startX - 10f * d, centerY + 22f * d, labelPaint)
+            labelPaint.textSize = origSz
+            labelPaint.textAlign = origAlign
+        }
 
             // 4. Right Node (User ONU) with pulse
             val pulseRadius = (12f + 4f * kotlin.math.sin(phase * Math.PI * 2).toFloat()) * d
@@ -162,6 +173,15 @@ class FiberStatusView @JvmOverloads constructor(
             canvas.drawCircle(startX, centerY, 12f * d, nodeStroke)
             labelPaint.color = Color.parseColor("#FCA5A5")
             canvas.drawText("OLT", startX, centerY + 3.5f * d, labelPaint)
+        if (oltName.isNotBlank()) {
+            val origSz = labelPaint.textSize
+            val origAlign = labelPaint.textAlign
+            labelPaint.textSize = 7.5f * d
+            labelPaint.textAlign = android.graphics.Paint.Align.LEFT
+            canvas.drawText(oltName, startX - 10f * d, centerY + 22f * d, labelPaint)
+            labelPaint.textSize = origSz
+            labelPaint.textAlign = origAlign
+        }
 
             // Right Node (Dead ONU - LOS)
             nodePaint.color = Color.parseColor("#1E293B")

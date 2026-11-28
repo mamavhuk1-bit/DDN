@@ -43,7 +43,9 @@ data class SessionRecord(
     @SerializedName("download_mb") val downloadMb: Double,
     @SerializedName("upload_mb") val uploadMb: Double,
     @SerializedName("total_mb") val totalMb: Double,
-    @SerializedName("updated_at") val updatedAt: String? = null
+    @SerializedName("updated_at") val updatedAt: String? = null,
+    val oltInfo: String? = null,
+    val ipAddress: String? = null
 )
 
 data class PaymentRecord(
@@ -178,6 +180,8 @@ class DdnRepository(
 
             val online = onlineElem.asJsonObject
             val sessionId = online.get("session-id")?.asString ?: return@withContext null
+            val oltSvc = online.get("service")?.asString ?: online.get("nas-port-id")?.asString
+            val ipAddr = online.get("address")?.asString ?: online.get("framed-ip-address")?.asString
             val uptime = online.get("uptime")?.asString ?: "0s"
             val downloadMb = parseSizeToMb(online.get("interface_tx_byte")?.asString)
             val uploadMb = parseSizeToMb(online.get("interface_rx_byte")?.asString)
@@ -192,7 +196,9 @@ class DdnRepository(
                 downloadMb = String.format(Locale.US, "%.2f", downloadMb).toDouble(),
                 uploadMb = String.format(Locale.US, "%.2f", uploadMb).toDouble(),
                 totalMb = String.format(Locale.US, "%.2f", downloadMb + uploadMb).toDouble(),
-                updatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now)
+                updatedAt = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(now),
+                oltInfo = oltSvc,
+                ipAddress = ipAddr
             )
         } catch (e: Exception) {
             null
