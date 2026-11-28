@@ -536,7 +536,7 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, 16, 0, 0)
             }
             val tvInfo = TextView(this).apply {
-                text = "Date: ${s.date}\nSession ID: ${s.sessionId}"
+                text = "${formatSessionTimeRange(s.uptime, s.date)}\nDate: ${s.date} • ID: ${s.sessionId}"
                 textSize = 12.5f
                 setTextColor(Color.parseColor("#94A3B8"))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
