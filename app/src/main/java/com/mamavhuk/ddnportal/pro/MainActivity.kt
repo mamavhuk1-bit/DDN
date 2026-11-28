@@ -106,6 +106,52 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    
+    private fun parseDurationToMillis(uptimeStr: String): Long {
+        var totalSec = 0L
+        val dMatch = Regex("(\d+)\s*d").find(uptimeStr)
+        val hMatch = Regex("(\d+)\s*h").find(uptimeStr)
+        val mMatch = Regex("(\d+)\s*m").find(uptimeStr)
+        val sMatch = Regex("(\d+)\s*s").find(uptimeStr)
+        if (dMatch != null) totalSec += (dMatch.groupValues[1].toLongOrNull() ?: 0L) * 86400L
+        if (hMatch != null) totalSec += (hMatch.groupValues[1].toLongOrNull() ?: 0L) * 3600L
+        if (mMatch != null) totalSec += (mMatch.groupValues[1].toLongOrNull() ?: 0L) * 60L
+        if (sMatch != null) totalSec += (sMatch.groupValues[1].toLongOrNull() ?: 0L)
+        return totalSec * 1000L
+    }
+
+    private fun formatSessionTimeRange(uptimeStr: String, endDateStr: String?): String {
+        val durMs = parseDurationToMillis(uptimeStr)
+        val timeFmt = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.ENGLISH)
+        val dateFmt = java.text.SimpleDateFormat("dd MMM", java.util.Locale.ENGLISH)
+        if (durMs <= 0L) return "Started: Just now • Active"
+
+        return try {
+            if (endDateStr.isNullOrBlank()) {
+                val startMs = System.currentTimeMillis() - durMs
+                "Started: \${dateFmt.format(java.util.Date(startMs))}, \${timeFmt.format(java.util.Date(startMs))} • Running"
+            } else {
+                val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd")
+                var endMs: Long? = null
+                for (p in patterns) {
+                    try {
+                        val sdf = java.text.SimpleDateFormat(p, java.util.Locale.ENGLISH)
+                        val dt = sdf.parse(endDateStr.trim())
+                        if (dt != null) {
+                            endMs = if (p == "yyyy-MM-dd") dt.time + (23 * 3600 + 59 * 60 + 59) * 1000L else dt.time
+                            break
+                        }
+                    } catch (_: Exception) {}
+                }
+                val finalEnd = endMs ?: System.currentTimeMillis()
+                val startMs = finalEnd - durMs
+                "Time: \${timeFmt.format(java.util.Date(startMs))} → \${timeFmt.format(java.util.Date(finalEnd))}"
+            }
+        } catch (_: Exception) {
+            "Duration: $uptimeStr"
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
