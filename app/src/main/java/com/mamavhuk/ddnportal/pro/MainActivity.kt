@@ -109,10 +109,10 @@ class MainActivity : AppCompatActivity() {
     
     private fun parseDurationToMillis(uptimeStr: String): Long {
         var totalSec = 0L
-        val dMatch = Regex("(\d+)\s*d").find(uptimeStr)
-        val hMatch = Regex("(\d+)\s*h").find(uptimeStr)
-        val mMatch = Regex("(\d+)\s*m").find(uptimeStr)
-        val sMatch = Regex("(\d+)\s*s").find(uptimeStr)
+        val dMatch = Regex("""(\d+)\s*d""").find(uptimeStr)
+        val hMatch = Regex("""(\d+)\s*h""").find(uptimeStr)
+        val mMatch = Regex("""(\d+)\s*m""").find(uptimeStr)
+        val sMatch = Regex("""(\d+)\s*s""").find(uptimeStr)
         if (dMatch != null) totalSec += (dMatch.groupValues[1].toLongOrNull() ?: 0L) * 86400L
         if (hMatch != null) totalSec += (hMatch.groupValues[1].toLongOrNull() ?: 0L) * 3600L
         if (mMatch != null) totalSec += (mMatch.groupValues[1].toLongOrNull() ?: 0L) * 60L
