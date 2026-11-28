@@ -187,6 +187,60 @@
                         </LinearLayout>
                     </LinearLayout>
 
+                    
+                    <!-- Dedicated Live Fiber & Connection Status Card -->
+                    <LinearLayout
+                        android:id="@+id/cardConnectionStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_dark_card"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvConnStatusLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="OPTICAL FIBER &amp; LINE STATUS"
+                                android:textColor="#94A3B8"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvConnBigStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:text="ONLINE"
+                                android:textColor="#34D399"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvConnSubStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Internet Active • Optical Signal Normal"
+                                android:textColor="#A7F3D0"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <com.mamavhuk.ddnportal.pro.FiberStatusView
+                            android:id="@+id/fiberStatusView"
+                            android:layout_width="132dp"
+                            android:layout_height="68dp" />
+                    </LinearLayout>
+
                     <!-- 2-Column Row: Expiry Date & Live Speed (Crisp Vector Icons) -->
                     <LinearLayout
                         android:layout_width="match_parent"

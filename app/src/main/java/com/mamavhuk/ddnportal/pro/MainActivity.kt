@@ -84,6 +84,28 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    
+    private fun updateConnectionStatusCard(online: Boolean) {
+        binding.fiberStatusView.isOnline = online
+        if (online) {
+            binding.cardConnectionStatus.setBackgroundResource(R.drawable.bg_dark_card)
+            binding.tvConnStatusLabel.text = "OPTICAL FIBER & LINE STATUS"
+            binding.tvConnStatusLabel.setTextColor(Color.parseColor("#94A3B8"))
+            binding.tvConnBigStatus.text = "ONLINE"
+            binding.tvConnBigStatus.setTextColor(Color.parseColor("#34D399"))
+            binding.tvConnSubStatus.text = "Internet Active • Optical Signal Normal"
+            binding.tvConnSubStatus.setTextColor(Color.parseColor("#A7F3D0"))
+        } else {
+            binding.cardConnectionStatus.setBackgroundResource(R.drawable.bg_fiber_cut_card)
+            binding.tvConnStatusLabel.text = "CRITICAL OPTICAL ALERT"
+            binding.tvConnStatusLabel.setTextColor(Color.parseColor("#FCA5A5"))
+            binding.tvConnBigStatus.text = "No Laser - Fiber Cut Detected"
+            binding.tvConnBigStatus.setTextColor(Color.parseColor("#EF4444"))
+            binding.tvConnSubStatus.text = "ইন্টারনেট বিচ্ছিন্ন • ফাইবার তার কাটা পড়েছে (LOS)"
+            binding.tvConnSubStatus.setTextColor(Color.parseColor("#FECACA"))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -300,6 +322,7 @@ class MainActivity : AppCompatActivity() {
                 binding.tvHomeBillAmount.text = "Bal: ৳${summary.balanceAmount}"
                 binding.tvHomePackagePrice.text = "Plan: ৳${summary.billPerMonth}/mo"
                 binding.tvHomeExpiry.text = summary.expiry.take(10)
+                updateConnectionStatusCard(summary.isActive)
                 binding.tvHomeOnlineBadge.text = if (summary.isActive) "● ONLINE • Active (৳${summary.billPerMonth}/mo)" else "● OFFLINE • Inactive"
             }
 

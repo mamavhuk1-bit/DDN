@@ -11,7 +11,7 @@ android {
         applicationId = "com.mamavhuk.ddnportal.pro"
         minSdk = 24
         targetSdk = 34
-        versionCode = 2
+        versionCode = 3
         versionName = "1.1"
     }
 
