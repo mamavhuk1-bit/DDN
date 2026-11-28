@@ -115,7 +115,7 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_package_card"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:padding="20dp">
 
                         <LinearLayout
@@ -237,8 +237,8 @@
 
                         <com.mamavhuk.ddnportal.pro.FiberStatusView
                             android:id="@+id/fiberStatusView"
-                            android:layout_width="132dp"
-                            android:layout_height="68dp" />
+                            android:layout_width="match_parent"
+                            android:layout_height="92dp" />
                     </LinearLayout>
 
                     <!-- 2-Column Row: Expiry Date & Live Speed (Crisp Vector Icons) -->

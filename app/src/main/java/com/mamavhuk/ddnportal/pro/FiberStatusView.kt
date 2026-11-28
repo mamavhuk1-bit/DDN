@@ -13,18 +13,13 @@ class FiberStatusView @JvmOverloads constructor(
 
     var oltName: String = ""
         set(value) { field = value; invalidate() }
+
     var isOnline: Boolean = true
-        set(value) {
-            if (field != value) {
-                field = value
-                invalidate()
-            }
-        }
+        set(value) { field = value; invalidate() }
 
     private var phase = 0f
-
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 1400L
+        duration = 1600L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
@@ -33,26 +28,15 @@ class FiberStatusView @JvmOverloads constructor(
         }
     }
 
-    private val fiberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
-
-    private val packetPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val nodePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val nodeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-    }
-
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val nodeFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val nodeStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     }
 
     override fun onAttachedToWindow() {
@@ -65,136 +49,125 @@ class FiberStatusView @JvmOverloads constructor(
         super.onDetachedFromWindow()
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val d = resources.displayMetrics.density
+        val minW = (240 * d).toInt()
+        val minH = (86 * d).toInt()
+        setMeasuredDimension(
+            resolveSize(minW, widthMeasureSpec),
+            resolveSize(minH, heightMeasureSpec)
+        )
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val d = resources.displayMetrics.density
         val w = width.toFloat()
         val h = height.toFloat()
-        if (w <= 0f || h <= 0f) return
 
-        val d = resources.displayMetrics.density
-        val startX = 22f * d
-        val endX = w - 22f * d
-        val centerY = h * 0.44f
-
-        labelPaint.textSize = 9.5f * d
-        nodeStroke.strokeWidth = 2f * d
+        val padX = 24f * d
+        val oltX = padX
+        val onuX = w * 0.50f
+        val rtrX = w - padX
+        val cy = h * 0.40f
+        val r = 14f * d
 
         if (isOnline) {
-            // 1. Continuous Glowing Fiber Line (OLT -> ONU)
-            fiberPaint.strokeWidth = 3.5f * d
-            fiberPaint.color = Color.parseColor("#3334D399")
-            canvas.drawLine(startX, centerY, endX, centerY, fiberPaint)
+            // ১. OLT -> ONU অপটিক্যাল ফাইবার লাইন ও চলমান অ্যারো (>>)
+            linePaint.strokeWidth = 2.5f * d
+            linePaint.color = Color.parseColor("#3334D399")
+            canvas.drawLine(oltX + r, cy, onuX - r, cy, linePaint)
 
-            // 2. Flowing Laser Arrows (OLT -> ONU)
-            val usableStart = startX + 15f * d
-            val usableEnd = endX - 15f * d
-            val span = (usableEnd - usableStart).coerceAtLeast(10f * d)
-            val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeCap = Paint.Cap.ROUND
-                strokeJoin = Paint.Join.ROUND
-                strokeWidth = 2.4f * d
-            }
-            val arrowPath = Path()
+            linePaint.color = Color.parseColor("#34D399")
+            linePaint.strokeWidth = 2f * d
+            val span1 = (onuX - r) - (oltX + r)
             for (i in 0..2) {
-                val p = (phase + i * 0.33f) % 1f
-                val ax = usableStart + span * p
-                val alpha = (kotlin.math.sin(p * Math.PI) * 255).toInt().coerceIn(40, 255)
-                arrowPaint.color = Color.argb(alpha, 52, 211, 153)
-                val sz = 5.5f * d
-                arrowPath.reset()
-                arrowPath.moveTo(ax - sz, centerY - sz * 0.85f)
-                arrowPath.lineTo(ax + sz * 0.4f, centerY)
-                arrowPath.lineTo(ax - sz, centerY + sz * 0.85f)
-                canvas.drawPath(arrowPath, arrowPaint)
+                val p = (phase + i / 3f) % 1f
+                val ax = (oltX + r) + span1 * p
+                val sz = 3.8f * d
+                canvas.drawLine(ax - sz, cy - sz, ax, cy, linePaint)
+                canvas.drawLine(ax - sz, cy + sz, ax, cy, linePaint)
             }
 
-            // 3. Left Node (ISP OLT)
-            nodePaint.color = Color.parseColor("#064E3B")
-            nodeStroke.color = Color.parseColor("#34D399")
-            canvas.drawCircle(startX, centerY, 12f * d, nodePaint)
-            canvas.drawCircle(startX, centerY, 12f * d, nodeStroke)
-            labelPaint.color = Color.parseColor("#A7F3D0")
-            canvas.drawText("OLT", startX, centerY + 3.5f * d, labelPaint)
-        if (oltName.isNotBlank()) {
-            val origSz = labelPaint.textSize
-            val origAlign = labelPaint.textAlign
-            labelPaint.textSize = 7.5f * d
-            labelPaint.textAlign = android.graphics.Paint.Align.LEFT
-            canvas.drawText(oltName, startX - 10f * d, centerY + 22f * d, labelPaint)
-            labelPaint.textSize = origSz
-            labelPaint.textAlign = origAlign
-        }
+            // ২. ONU -> Wi-Fi Router ইথারনেট ক্যাবল ও চলমান বাইনারি 1-0-1-0 ডেটা স্ট্রিম
+            linePaint.strokeWidth = 2.2f * d
+            linePaint.color = Color.parseColor("#3338BDF8")
+            canvas.drawLine(onuX + r, cy, rtrX - r, cy, linePaint)
 
-            // 4. Right Node (User ONU) with pulse
-            val pulseRadius = (12f + 4f * kotlin.math.sin(phase * Math.PI * 2).toFloat()) * d
-            packetPaint.color = Color.parseColor("#3334D399")
-            canvas.drawCircle(endX, centerY, pulseRadius, packetPaint)
-            canvas.drawCircle(endX, centerY, 12f * d, nodePaint)
-            canvas.drawCircle(endX, centerY, 12f * d, nodeStroke)
-            canvas.drawText("ONU", endX, centerY + 3.5f * d, labelPaint)
+            val span2 = (rtrX - r) - (onuX + r)
+            textPaint.textSize = 9.5f * d
+            val bits = arrayOf("1", "0", "1", "0", "1", "0")
+            for (i in bits.indices) {
+                val p = (phase + i / bits.size.toFloat()) % 1f
+                val bx = (onuX + r) + span2 * p
+                val alpha = (Math.sin(p * Math.PI) * 255).toInt().coerceIn(40, 255)
+                textPaint.color = Color.argb(alpha, 56, 189, 248)
+                canvas.drawText(bits[i], bx, cy - 5f * d, textPaint)
+            }
 
-            // Bottom status caption
-            labelPaint.textSize = 9f * d
-            labelPaint.color = Color.parseColor("#34D399")
-            canvas.drawText("LASER OK", w / 2f, h - 6f * d, labelPaint)
+            // নোড ১: OLT
+            drawNode(canvas, oltX, cy, r, d, "#064E3B", "#34D399", "#A7F3D0", "OLT")
+            // নোড ২: ONU
+            drawNode(canvas, onuX, cy, r, d, "#064E3B", "#34D399", "#A7F3D0", "ONU")
+            // নোড ৩: Wi-Fi Router + উপরে পালসিং ওয়াই-ফাই ওয়েভ
+            drawNode(canvas, rtrX, cy, r, d, "#0C4A6E", "#38BDF8", "#BAE6FD", "WiFi")
+
+            linePaint.strokeWidth = 1.6f * d
+            for (wIdx in 1..2) {
+                val wp = (phase + wIdx * 0.4f) % 1f
+                val wr = r + (4f + wp * 7f) * d
+                val wa = ((1f - wp) * 220).toInt().coerceIn(0, 255)
+                linePaint.color = Color.argb(wa, 56, 189, 248)
+                val oval = RectF(rtrX - wr, cy - wr, rtrX + wr, cy + wr)
+                canvas.drawArc(oval, -135f, 90f, false, linePaint)
+            }
+
+            // নিচের বড় ও স্পষ্ট OLT পোর্ট নাম + LASER OK ব্যানার
+            textPaint.textSize = 11.5f * d
+            textPaint.color = Color.parseColor("#6EE7B7")
+            val banner = if (oltName.isNotBlank()) "$oltName  •  LASER OK" else "OPTICAL SIGNAL  •  LASER OK"
+            canvas.drawText(banner, w / 2f, h - 8f * d, textPaint)
+
         } else {
-            // FIBER CUT ANIMATION
-            val midX = w / 2f
-            val gap = 12f * d
-            val cutLeftX = midX - gap
-            val cutRightX = midX + gap
+            // ফাইবার কাট অবস্থা (OLT --- X --- ONU --- Router)
+            val midX = (oltX + onuX) / 2f
+            linePaint.strokeWidth = 2.5f * d
+            linePaint.color = Color.parseColor("#F87171")
+            canvas.drawLine(oltX + r, cy, midX - 8f * d, cy, linePaint)
 
-            // Left segment (OLT to Cut point - Red laser leaking)
-            fiberPaint.strokeWidth = 3.5f * d
-            fiberPaint.color = Color.parseColor("#EF4444")
-            canvas.drawLine(startX, centerY, cutLeftX, centerY - 3f * d, fiberPaint)
+            linePaint.color = Color.parseColor("#475569")
+            canvas.drawLine(midX + 8f * d, cy, onuX - r, cy, linePaint)
+            canvas.drawLine(onuX + r, cy, rtrX - r, cy, linePaint)
 
-            // Right segment (Cut point to ONU - Dead dark line)
-            fiberPaint.color = Color.parseColor("#475569")
-            canvas.drawLine(cutRightX, centerY + 4f * d, endX, centerY, fiberPaint)
+            // লাল ক্রস (Cut Point)
+            linePaint.color = Color.parseColor("#EF4444")
+            linePaint.strokeWidth = 2.6f * d
+            val cs = 5.5f * d
+            canvas.drawLine(midX - cs, cy - cs, midX + cs, cy + cs, linePaint)
+            canvas.drawLine(midX + cs, cy - cs, midX - cs, cy + cs, linePaint)
 
-            // Blinking Red Cut Warning & Spark at Break Point
-            val blink = kotlin.math.abs(kotlin.math.sin(phase * Math.PI * 2)).toFloat()
-            packetPaint.color = Color.argb((80 + 140 * blink).toInt(), 239, 68, 68)
-            canvas.drawCircle(cutLeftX, centerY - 3f * d, (6f + 5f * blink) * d, packetPaint)
+            drawNode(canvas, oltX, cy, r, d, "#7F1D1D", "#F87171", "#FCA5A5", "OLT")
+            drawNode(canvas, onuX, cy, r, d, "#1E293B", "#64748B", "#94A3B8", "LOS")
+            drawNode(canvas, rtrX, cy, r, d, "#1E293B", "#64748B", "#94A3B8", "WiFi")
 
-            // Draw Red 'X' at the fiber break
-            fiberPaint.strokeWidth = 2.8f * d
-            fiberPaint.color = Color.argb((120 + 135 * blink).toInt(), 248, 113, 113)
-            val xSize = 7f * d
-            canvas.drawLine(midX - xSize, centerY - xSize, midX + xSize, centerY + xSize, fiberPaint)
-            canvas.drawLine(midX + xSize, centerY - xSize, midX - xSize, centerY + xSize, fiberPaint)
-
-            // Left Node (OLT)
-            nodePaint.color = Color.parseColor("#450A0A")
-            nodeStroke.color = Color.parseColor("#EF4444")
-            canvas.drawCircle(startX, centerY, 12f * d, nodePaint)
-            canvas.drawCircle(startX, centerY, 12f * d, nodeStroke)
-            labelPaint.color = Color.parseColor("#FCA5A5")
-            canvas.drawText("OLT", startX, centerY + 3.5f * d, labelPaint)
-        if (oltName.isNotBlank()) {
-            val origSz = labelPaint.textSize
-            val origAlign = labelPaint.textAlign
-            labelPaint.textSize = 7.5f * d
-            labelPaint.textAlign = android.graphics.Paint.Align.LEFT
-            canvas.drawText(oltName, startX - 10f * d, centerY + 22f * d, labelPaint)
-            labelPaint.textSize = origSz
-            labelPaint.textAlign = origAlign
+            textPaint.textSize = 11.5f * d
+            textPaint.color = Color.parseColor("#FCA5A5")
+            val cutText = if (oltName.isNotBlank()) "$oltName  •  NO LASER (CUT)" else "NO LASER  •  FIBER CUT"
+            canvas.drawText(cutText, w / 2f, h - 8f * d, textPaint)
         }
+    }
 
-            // Right Node (Dead ONU - LOS)
-            nodePaint.color = Color.parseColor("#1E293B")
-            nodeStroke.color = Color.parseColor("#64748B")
-            canvas.drawCircle(endX, centerY, 12f * d, nodePaint)
-            canvas.drawCircle(endX, centerY, 12f * d, nodeStroke)
-            labelPaint.color = Color.parseColor("#94A3B8")
-            canvas.drawText("LOS", endX, centerY + 3.5f * d, labelPaint)
-
-            // Bottom LOS Warning text
-            labelPaint.textSize = 9f * d
-            labelPaint.color = Color.parseColor("#F87171")
-            canvas.drawText("NO LASER", w / 2f, h - 6f * d, labelPaint)
-        }
+    private fun drawNode(
+        canvas: Canvas, cx: Float, cy: Float, r: Float, d: Float,
+        fillHex: String, strokeHex: String, txtHex: String, label: String
+    ) {
+        nodeFill.color = Color.parseColor(fillHex)
+        nodeStroke.color = Color.parseColor(strokeHex)
+        nodeStroke.strokeWidth = 2f * d
+        canvas.drawCircle(cx, cy, r, nodeFill)
+        canvas.drawCircle(cx, cy, r, nodeStroke)
+        textPaint.color = Color.parseColor(txtHex)
+        textPaint.textSize = 8.5f * d
+        canvas.drawText(label, cx, cy + 3.2f * d, textPaint)
     }
 }
