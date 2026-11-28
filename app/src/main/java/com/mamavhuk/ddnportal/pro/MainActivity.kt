@@ -1,4 +1,4 @@
-package com.akter.ddntracker
+package com.mamavhuk.ddnportal.pro
 
 import android.accounts.AccountManager
 import android.app.Activity
@@ -18,7 +18,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.akter.ddntracker.databinding.ActivityMainBinding
+import com.mamavhuk.ddnportal.pro.databinding.ActivityMainBinding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch

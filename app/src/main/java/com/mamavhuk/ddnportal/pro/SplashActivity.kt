@@ -1,4 +1,4 @@
-package com.akter.ddntracker
+package com.mamavhuk.ddnportal.pro
 
 import android.content.Context
 import android.content.Intent

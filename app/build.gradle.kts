@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.akter.ddntracker"
+    namespace = "com.mamavhuk.ddnportal.pro"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.akter.ddntracker"
+        applicationId = "com.mamavhuk.ddnportal.pro"
         minSdk = 24
         targetSdk = 34
         versionCode = 1

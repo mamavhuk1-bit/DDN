@@ -1,4 +1,4 @@
-package com.akter.ddntracker
+package com.mamavhuk.ddnportal.pro
 
 import android.content.Context
 import android.graphics.Color
@@ -10,7 +10,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.akter.ddntracker.databinding.ActivitySubPageBinding
+import com.mamavhuk.ddnportal.pro.databinding.ActivitySubPageBinding
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat

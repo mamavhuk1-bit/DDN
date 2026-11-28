@@ -1,4 +1,4 @@
-package com.akter.ddntracker
+package com.mamavhuk.ddnportal.pro
 
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder

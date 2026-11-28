@@ -363,7 +363,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <com.akter.ddntracker.DailyBarChartView
+                        <com.mamavhuk.ddnportal.pro.DailyBarChartView
                             android:id="@+id/dailyBarChart"
                             android:layout_width="match_parent"
                             android:layout_height="200dp"
@@ -465,7 +465,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <com.akter.ddntracker.SpeedGraphView
+                        <com.mamavhuk.ddnportal.pro.SpeedGraphView
                             android:id="@+id/liveLineGraph"
                             android:layout_width="match_parent"
                             android:layout_height="170dp"

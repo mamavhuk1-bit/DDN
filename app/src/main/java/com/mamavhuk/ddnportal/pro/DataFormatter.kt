@@ -1,4 +1,4 @@
-package com.akter.ddntracker
+package com.mamavhuk.ddnportal.pro
 
 import java.util.Locale
 
