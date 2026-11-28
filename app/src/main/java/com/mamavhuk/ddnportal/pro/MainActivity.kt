@@ -129,7 +129,7 @@ class MainActivity : AppCompatActivity() {
         return try {
             if (endDateStr.isNullOrBlank()) {
                 val startMs = System.currentTimeMillis() - durMs
-                "Started: \${dateFmt.format(java.util.Date(startMs))}, \${timeFmt.format(java.util.Date(startMs))} • Running"
+                "Started: ${dateFmt.format(java.util.Date(startMs))}, ${timeFmt.format(java.util.Date(startMs))} • Running"
             } else {
                 val patterns = listOf("yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd")
                 var endMs: Long? = null
@@ -145,7 +145,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val finalEnd = endMs ?: System.currentTimeMillis()
                 val startMs = finalEnd - durMs
-                "Time: \${timeFmt.format(java.util.Date(startMs))} → \${timeFmt.format(java.util.Date(finalEnd))}"
+                "Time: ${timeFmt.format(java.util.Date(startMs))} → ${timeFmt.format(java.util.Date(finalEnd))}"
             }
         } catch (_: Exception) {
             "Duration: $uptimeStr"

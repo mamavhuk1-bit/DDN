@@ -83,15 +83,28 @@ class FiberStatusView @JvmOverloads constructor(
             fiberPaint.color = Color.parseColor("#3334D399")
             canvas.drawLine(startX, centerY, endX, centerY, fiberPaint)
 
-            // 2. Flowing Light/Data Packets along the fiber
-            val span = endX - startX
+            // 2. Flowing Laser Arrows (OLT -> ONU)
+            val usableStart = startX + 15f * d
+            val usableEnd = endX - 15f * d
+            val span = (usableEnd - usableStart).coerceAtLeast(10f * d)
+            val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                strokeWidth = 2.4f * d
+            }
+            val arrowPath = Path()
             for (i in 0..2) {
                 val p = (phase + i * 0.33f) % 1f
-                val px = startX + span * p
-                packetPaint.color = Color.parseColor("#4D34D399")
-                canvas.drawCircle(px, centerY, 7f * d, packetPaint)
-                packetPaint.color = Color.parseColor("#A7F3D0")
-                canvas.drawCircle(px, centerY, 3.5f * d, packetPaint)
+                val ax = usableStart + span * p
+                val alpha = (kotlin.math.sin(p * Math.PI) * 255).toInt().coerceIn(40, 255)
+                arrowPaint.color = Color.argb(alpha, 52, 211, 153)
+                val sz = 5.5f * d
+                arrowPath.reset()
+                arrowPath.moveTo(ax - sz, centerY - sz * 0.85f)
+                arrowPath.lineTo(ax + sz * 0.4f, centerY)
+                arrowPath.lineTo(ax - sz, centerY + sz * 0.85f)
+                canvas.drawPath(arrowPath, arrowPaint)
             }
 
             // 3. Left Node (ISP OLT)
