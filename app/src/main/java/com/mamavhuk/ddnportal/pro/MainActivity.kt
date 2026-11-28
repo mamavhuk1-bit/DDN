@@ -298,6 +298,7 @@ class MainActivity : AppCompatActivity() {
             if (summary != null) {
                 binding.tvHomePackageName.text = summary.packageName
                 binding.tvHomeBillAmount.text = "Bal: ৳${summary.balanceAmount}"
+                binding.tvHomePackagePrice.text = "Plan: ৳${summary.billPerMonth}/mo"
                 binding.tvHomeExpiry.text = summary.expiry.take(10)
                 binding.tvHomeOnlineBadge.text = if (summary.isActive) "● ONLINE • Active (৳${summary.billPerMonth}/mo)" else "● OFFLINE • Inactive"
             }

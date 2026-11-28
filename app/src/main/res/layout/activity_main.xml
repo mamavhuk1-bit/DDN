@@ -6,7 +6,7 @@
     android:layout_height="match_parent"
     android:background="#220249">
 
-    <!-- Top Fixed App Bar (Logo + DDN USER PORTAL + Theme, Refresh, Logout Icons) -->
+    <!-- Top Fixed App Bar -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
@@ -75,7 +75,6 @@
             android:src="@drawable/ic_top_logout" />
     </LinearLayout>
 
-    <!-- Thin Accent Line below Top Bar -->
     <View
         android:id="@+id/topAccentLine"
         android:layout_width="match_parent"
@@ -83,7 +82,7 @@
         android:layout_below="@id/topBar"
         android:background="#C084FC" />
 
-    <!-- Main Scrollable Content Area above Bottom Nav -->
+    <!-- Main Scrollable Content Area -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -109,7 +108,7 @@
                     android:orientation="vertical"
                     android:visibility="visible">
 
-                    <!-- Package Gradient Card -->
+                    <!-- Package Hero Card (Shows Package Name + Package Price + Real Balance) -->
                     <LinearLayout
                         android:id="@+id/cardPackageHero"
                         android:layout_width="match_parent"
@@ -130,7 +129,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="CURRENT PACKAGE"
                                 android:textColor="#CBD5E1"
-                                android:textSize="11.5sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -140,7 +139,7 @@
                                 android:layout_marginTop="4dp"
                                 android:text="LitePlus"
                                 android:textColor="#FFFFFF"
-                                android:textSize="23sp"
+                                android:textSize="24sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -154,20 +153,41 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <TextView
-                            android:id="@+id/tvHomeBillAmount"
+                        <!-- Right Side: Balance Badge & Package Monthly Price Badge -->
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:background="@drawable/bg_pill_badge"
-                            android:paddingHorizontal="16dp"
-                            android:paddingVertical="10dp"
-                            android:text="Bal: ৳0"
-                            android:textColor="#FFFFFF"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
+                            android:gravity="end"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvHomeBillAmount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_pill_badge"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="7dp"
+                                android:text="Bal: ৳2750"
+                                android:textColor="#4ADE80"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvHomePackagePrice"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_pill_badge"
+                                android:paddingHorizontal="14dp"
+                                android:paddingVertical="6dp"
+                                android:text="Plan: ৳650/mo"
+                                android:textColor="#E2E8F0"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- 2-Column Row: Expiry Date & Live Speed -->
+                    <!-- 2-Column Row: Expiry Date & Live Speed (Crisp Vector Icons) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -187,16 +207,19 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="📅  Expiry Date"
+                                android:drawablePadding="6dp"
+                                android:gravity="center_vertical"
+                                android:text="Expiry Date"
                                 android:textColor="#94A3B8"
-                                android:textSize="12.5sp" />
+                                android:textSize="12.5sp"
+                                app:drawableStartCompat="@drawable/ic_calendar_modern" />
 
                             <TextView
                                 android:id="@+id/tvHomeExpiry"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:text="Dec 15, 2026"
+                                android:text="2026-12-15"
                                 android:textColor="#FFFFFF"
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
@@ -214,9 +237,12 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="⚡  Live Speed"
+                                android:drawablePadding="6dp"
+                                android:gravity="center_vertical"
+                                android:text="Live Speed"
                                 android:textColor="#94A3B8"
-                                android:textSize="12.5sp" />
+                                android:textSize="12.5sp"
+                                app:drawableStartCompat="@drawable/ic_bolt_modern" />
 
                             <TextView
                                 android:id="@+id/tvHomeLiveSpeed"
@@ -359,7 +385,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <com.mamavhuk.ddnportal.pro.DailyBarChartView
+                        <com.akter.ddntracker.DailyBarChartView
                             android:id="@+id/dailyBarChart"
                             android:layout_width="match_parent"
                             android:layout_height="200dp"
@@ -392,7 +418,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="⬇️ Download Speed"
+                                android:text="Download Speed ↓"
                                 android:textColor="#94A3B8"
                                 android:textSize="12sp" />
                             <TextView
@@ -401,7 +427,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:text="0.0 KB/s"
-                                android:textColor="#FFFFFF"
+                                android:textColor="#38BDF8"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -417,7 +443,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="⬆️ Upload Speed"
+                                android:text="Upload Speed ↑"
                                 android:textColor="#94A3B8"
                                 android:textSize="12sp" />
                             <TextView
@@ -426,7 +452,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="6dp"
                                 android:text="0.0 KB/s"
-                                android:textColor="#FFFFFF"
+                                android:textColor="#F97316"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -461,7 +487,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
 
-                        <com.mamavhuk.ddnportal.pro.SpeedGraphView
+                        <com.akter.ddntracker.SpeedGraphView
                             android:id="@+id/liveLineGraph"
                             android:layout_width="match_parent"
                             android:layout_height="170dp"
@@ -538,7 +564,7 @@
                         android:orientation="vertical" />
                 </LinearLayout>
 
-                <!-- ==================== TAB 4: COMPLAIN / TICKETS ==================== -->
+                <!-- ==================== TAB 4: COMPLAIN ==================== -->
                 <LinearLayout
                     android:id="@+id/viewComplain"
                     android:layout_width="match_parent"
@@ -562,7 +588,7 @@
                         android:orientation="vertical" />
                 </LinearLayout>
 
-                <!-- ==================== TAB 5: CLOUD (DDN BUCKET + MONTH DRILLDOWN) ==================== -->
+                <!-- ==================== TAB 5: CLOUD ==================== -->
                 <LinearLayout
                     android:id="@+id/viewCloud"
                     android:layout_width="match_parent"
@@ -590,7 +616,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="☁️ Monthly Usage Cloud"
+                                    android:text="Monthly Usage Cloud"
                                     android:textColor="#FFFFFF"
                                     android:textSize="16.5sp"
                                     android:textStyle="bold" />
@@ -608,8 +634,8 @@
                                 android:background="@drawable/bg_pill_badge"
                                 android:paddingHorizontal="10dp"
                                 android:paddingVertical="5dp"
-                                android:text="AUTO SYNC"
-                                android:textColor="#FFFFFF"
+                                android:text="24/7 AUTO SYNC"
+                                android:textColor="#4ADE80"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -662,7 +688,7 @@
                             android:layout_height="44dp"
                             android:layout_marginTop="12dp"
                             android:backgroundTint="#26FFFFFF"
-                            android:text="🔄 Sync Today's Usage Now"
+                            android:text="Sync Today's Usage Now"
                             android:textAllCaps="false"
                             android:textColor="#34D399"
                             android:textSize="13.5sp"
@@ -747,76 +773,109 @@
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-    <!-- Bottom Navigation Bar (6 Tabs matching PLUSNET CARE screenshot) -->
+    <!-- Modern 2026 Bottom Navigation Bar (Pure Vector Icons, Zero Emojis) -->
     <LinearLayout
         android:id="@+id/bottomNavBar"
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="68dp"
         android:layout_alignParentBottom="true"
         android:background="#2B0459"
         android:gravity="center"
         android:orientation="horizontal"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="6dp"
         android:weightSum="6">
 
         <TextView
             android:id="@+id/navHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_nav_active_pill"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="⊞\nHome"
+            android:paddingTop="6dp"
+            android:text="Home"
             android:textColor="#34D399"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
+            android:textSize="11sp"
+            android:textStyle="bold"
+            app:drawableTint="#34D399"
+            app:drawableTopCompat="@drawable/ic_nav_home" />
 
         <TextView
             android:id="@+id/navSpeed"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="⚡\nSpeed"
+            android:paddingTop="6dp"
+            android:text="Speed"
             android:textColor="#94A3B8"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            app:drawableTint="#94A3B8"
+            app:drawableTopCompat="@drawable/ic_nav_speed" />
 
         <TextView
             android:id="@+id/navPayments"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="🧾\nPayments"
+            android:paddingTop="6dp"
+            android:text="Payments"
             android:textColor="#94A3B8"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            app:drawableTint="#94A3B8"
+            app:drawableTopCompat="@drawable/ic_nav_payments" />
 
         <TextView
             android:id="@+id/navComplain"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="🎫\nComplain"
+            android:paddingTop="6dp"
+            android:text="Complain"
             android:textColor="#94A3B8"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            app:drawableTint="#94A3B8"
+            app:drawableTopCompat="@drawable/ic_nav_complain" />
 
         <TextView
             android:id="@+id/navCloud"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="☁️\nCloud"
+            android:paddingTop="6dp"
+            android:text="Cloud"
             android:textColor="#94A3B8"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            app:drawableTint="#94A3B8"
+            app:drawableTopCompat="@drawable/ic_nav_cloud" />
 
         <TextView
             android:id="@+id/navProfile"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="2dp"
             android:layout_weight="1"
+            android:drawablePadding="3dp"
             android:gravity="center"
-            android:text="👤\nProfile"
+            android:paddingTop="6dp"
+            android:text="Profile"
             android:textColor="#94A3B8"
-            android:textSize="11.5sp" />
+            android:textSize="11sp"
+            app:drawableTint="#94A3B8"
+            app:drawableTopCompat="@drawable/ic_nav_profile" />
     </LinearLayout>
 </RelativeLayout>
