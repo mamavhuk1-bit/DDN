@@ -115,7 +115,7 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_package_card"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:padding="20dp">
 
                         <LinearLayout
