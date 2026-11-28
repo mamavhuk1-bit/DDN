@@ -6,6 +6,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -148,6 +149,8 @@ class MainActivity : AppCompatActivity() {
         )
         navs.forEach {
             it.setTextColor(Color.parseColor("#94A3B8"))
+            it.compoundDrawableTintList = ColorStateList.valueOf(Color.parseColor("#94A3B8"))
+            it.background = null
             it.setTypeface(null, android.graphics.Typeface.NORMAL)
         }
 
@@ -157,12 +160,16 @@ class MainActivity : AppCompatActivity() {
                 binding.viewHome.visibility = View.VISIBLE
                 binding.viewHome.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navHome.setTextColor(activeColor)
+                binding.navHome.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navHome.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navHome.setTypeface(null, android.graphics.Typeface.BOLD)
             }
             "SPEED" -> {
                 binding.viewSpeed.visibility = View.VISIBLE
                 binding.viewSpeed.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navSpeed.setTextColor(activeColor)
+                binding.navSpeed.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navSpeed.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navSpeed.setTypeface(null, android.graphics.Typeface.BOLD)
                 renderSpeedSessions()
             }
@@ -170,6 +177,8 @@ class MainActivity : AppCompatActivity() {
                 binding.viewPayments.visibility = View.VISIBLE
                 binding.viewPayments.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navPayments.setTextColor(activeColor)
+                binding.navPayments.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navPayments.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navPayments.setTypeface(null, android.graphics.Typeface.BOLD)
                 renderPayments()
             }
@@ -177,6 +186,8 @@ class MainActivity : AppCompatActivity() {
                 binding.viewComplain.visibility = View.VISIBLE
                 binding.viewComplain.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navComplain.setTextColor(activeColor)
+                binding.navComplain.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navComplain.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navComplain.setTypeface(null, android.graphics.Typeface.BOLD)
                 renderComplainCategories()
             }
@@ -184,6 +195,8 @@ class MainActivity : AppCompatActivity() {
                 binding.viewCloud.visibility = View.VISIBLE
                 binding.viewCloud.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navCloud.setTextColor(activeColor)
+                binding.navCloud.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navCloud.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navCloud.setTypeface(null, android.graphics.Typeface.BOLD)
                 renderCloudTab()
             }
@@ -191,6 +204,8 @@ class MainActivity : AppCompatActivity() {
                 binding.viewProfile.visibility = View.VISIBLE
                 binding.viewProfile.startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_slide_up))
                 binding.navProfile.setTextColor(activeColor)
+                binding.navProfile.compoundDrawableTintList = ColorStateList.valueOf(activeColor)
+                binding.navProfile.setBackgroundResource(R.drawable.bg_nav_active_pill)
                 binding.navProfile.setTypeface(null, android.graphics.Typeface.BOLD)
                 renderProfileTab()
             }
@@ -279,6 +294,14 @@ class MainActivity : AppCompatActivity() {
         val repo = DdnRepository(clientId, password, email)
 
         lifecycleScope.launch {
+            val summary = repo.fetchDashboardSummary()
+            if (summary != null) {
+                binding.tvHomePackageName.text = summary.packageName
+                binding.tvHomeBillAmount.text = "Bal: ৳${summary.balanceAmount}"
+                binding.tvHomeExpiry.text = summary.expiry.take(10)
+                binding.tvHomeOnlineBadge.text = if (summary.isActive) "● ONLINE • Active (৳${summary.billPerMonth}/mo)" else "● OFFLINE • Inactive"
+            }
+
             val profile = repo.fetchProfile()
             if (profile != null) {
                 cachedProfile = profile
@@ -303,9 +326,7 @@ class MainActivity : AppCompatActivity() {
             cachedTickets = repo.fetchTicketCategories()
 
             // প্যাকেজ ও বিল পেমেন্ট হিস্ট্রি থেকে আপডেট
-            cachedPayments.firstOrNull { it.amount.startsWith("-") }?.let { lastBill ->
-                binding.tvHomeBillAmount.text = "৳${lastBill.amount.removePrefix("-")}"
-            }
+
 
             if (forceFullBackup && email.isNotBlank() && cachedPayments.isNotEmpty()) {
                 val ok = repo.backupPaymentsToSupabase(cachedPayments)

@@ -53,30 +53,26 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <TextView
+        <ImageView
             android:id="@+id/btnTopTheme"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:gravity="center"
-            android:text="🎨"
-            android:textSize="18sp" />
+            android:padding="7dp"
+            android:src="@drawable/ic_top_palette" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnTopRefresh"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:gravity="center"
-            android:text="🔄"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp" />
+            android:padding="7dp"
+            android:src="@drawable/ic_top_refresh" />
 
-        <TextView
+        <ImageView
             android:id="@+id/btnTopLogout"
             android:layout_width="38dp"
             android:layout_height="38dp"
-            android:gravity="center"
-            android:text="🚪"
-            android:textSize="18sp" />
+            android:padding="7dp"
+            android:src="@drawable/ic_top_logout" />
     </LinearLayout>
 
     <!-- Thin Accent Line below Top Bar -->
@@ -142,7 +138,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="15Mbps LitePlus"
+                                android:text="LitePlus"
                                 android:textColor="#FFFFFF"
                                 android:textSize="23sp"
                                 android:textStyle="bold" />
@@ -165,7 +161,7 @@
                             android:background="@drawable/bg_pill_badge"
                             android:paddingHorizontal="16dp"
                             android:paddingVertical="10dp"
-                            android:text="৳650.0"
+                            android:text="Bal: ৳0"
                             android:textColor="#FFFFFF"
                             android:textSize="16sp"
                             android:textStyle="bold" />

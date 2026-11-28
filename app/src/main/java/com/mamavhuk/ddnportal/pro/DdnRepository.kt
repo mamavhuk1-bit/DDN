@@ -13,6 +13,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.text.SimpleDateFormat
 import java.util.*
 
+data class DashboardSummary(
+    val balanceAmount: String,
+    val packageName: String,
+    val billPerMonth: String,
+    val expiry: String,
+    val isActive: Boolean
+)
+
 data class ClientProfile(
     val fullName: String,
     val clientId: String,
@@ -92,6 +100,25 @@ class DdnRepository(
             "KB" -> value / 1024.0
             "B"  -> value / (1024.0 * 1024.0)
             else -> value
+        }
+    }
+
+        suspend fun fetchDashboardSummary(): DashboardSummary? = withContext(Dispatchers.IO) {
+        try {
+            val url = "$ddnBaseUrl?client_id=$clientId&client_password=$clientPassword"
+            val res = client.newCall(Request.Builder().url(url).build()).execute()
+            val body = res.body?.string() ?: return@withContext null
+            val root = JsonParser.parseString(body).asJsonObject
+            if ((root.get("status")?.asInt ?: 0) != 1) return@withContext null
+            DashboardSummary(
+                balanceAmount = root.get("balance_amount")?.asString ?: "0",
+                packageName = root.get("package_name")?.asString ?: "LitePlus",
+                billPerMonth = root.get("bill_per_month")?.asString ?: "650",
+                expiry = root.get("service_end_datetime")?.asString ?: "--",
+                isActive = (root.get("service_status")?.asInt ?: 0) == 1
+            )
+        } catch (e: Exception) {
+            null
         }
     }
 
