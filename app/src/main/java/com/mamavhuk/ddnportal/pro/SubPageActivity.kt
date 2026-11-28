@@ -87,7 +87,7 @@ class SubPageActivity : AppCompatActivity() {
                     } else {
                         for (s in sessions) {
                             addInfoCard(
-                                "📅 ${s.date}   •   Session #${s.sessionId}",
+                                "${s.date}   •   Session #${s.sessionId}",
                                 "⏱ Uptime: ${s.uptime}\n⬇️ Download: ${DataFormatter.formatMbSmart(s.downloadMb)}   |   ⬆️ Upload: ${DataFormatter.formatMbSmart(s.uploadMb)}\n📊 Total Used: ${DataFormatter.formatMbSmart(s.totalMb)}",
                                 "#0288D1"
                             )
@@ -96,7 +96,7 @@ class SubPageActivity : AppCompatActivity() {
                 }
                 "MONTHLY_DAILY" -> {
                     val currentMonth = SimpleDateFormat("yyyy-MM", Locale.US).format(Date())
-                    binding.tvSubPageTitle.text = "📅 Daily Usage ($currentMonth)"
+                    binding.tvSubPageTitle.text = "Daily Usage ($currentMonth)"
                     val sessions = repo.fetchCloudSessions().filter { it.month == currentMonth }
                     if (sessions.isEmpty()) {
                         addInfoCard("No Data for $currentMonth", "Connect Gmail and backup sessions to view daily breakdown.", "#E65100")

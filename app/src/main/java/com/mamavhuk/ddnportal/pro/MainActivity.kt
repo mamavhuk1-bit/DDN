@@ -599,7 +599,7 @@ class MainActivity : AppCompatActivity() {
 
                 val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 val tvM = TextView(this).apply {
-                    text = "📅  $monthKey"
+                    text = " $monthKey"
                     textSize = 16.5f
                     setTextColor(Color.WHITE)
                     setTypeface(null, android.graphics.Typeface.BOLD)
@@ -654,7 +654,7 @@ class MainActivity : AppCompatActivity() {
 
                 val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
                 val tvD = TextView(this).apply {
-                    text = "📅  $dateStr"
+                    text = " $dateStr"
                     textSize = 15.5f
                     setTextColor(Color.WHITE)
                     setTypeface(null, android.graphics.Typeface.BOLD)
