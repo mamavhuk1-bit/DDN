@@ -754,6 +754,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     // Profile & About Tab (হুবহু ৬ষ্ঠ স্ক্রিনশটের মতো কপি আইকনসহ কার্ড + About)
+        private fun formatFiberTechnicalDetails(raw: String): String {
+        val keys = listOf(
+            "Package", "OTC", "M/R", "Fiber M", "Fiber Team Leader",
+            "Onu Brand", "Onu S/N", "Onu Mac", "Splitter id",
+            "Splitter core color", "Splitter location", "User cable id",
+            "user cable color", "User cable color", "Support", "Date"
+        )
+        var formatted = raw.trim().replace(Regex("\\s+"), " ")
+        for (k in keys) {
+            formatted = formatted.replace(
+                Regex("(?i)(?<!^)(?<!\\n)\\b(" + Regex.escape(k) + ")\\s*:"),
+                "\n• $1:"
+            )
+        }
+        if (!formatted.startsWith("• ") && formatted.contains(":")) {
+            formatted = "• " + formatted.replaceFirst(Regex("\\s*:"), ":")
+        }
+        return formatted.trim()
+    }
+
     private fun renderProfileTab() {
         binding.llProfileDetailsContainer.removeAllViews()
         val p = cachedProfile
@@ -764,7 +784,7 @@ class MainActivity : AppCompatActivity() {
             addProfileItemCard("🪪", "User ID", p.clientId, copyable = true)
             addProfileItemCard("📱", "Mobile Number", p.phone, copyable = true)
             addProfileItemCard("🏠", "Connection Address", p.address, copyable = false)
-            addProfileItemCard("🔌", "Fiber & ONU Technical Details", p.details, copyable = false)
+            addProfileItemCard("🔌", "Fiber & ONU Technical Details", formatFiberTechnicalDetails(p.details), copyable = false)
         }
 
         // Animated About Card (Visual Studio Code, Gemini AI, GitHub)
