@@ -95,7 +95,7 @@ class FiberStatusView @JvmOverloads constructor(
             canvas.drawLine(onuX + r, cy, rtrX - r, cy, linePaint)
 
             val span2 = (rtrX - r) - (onuX + r)
-            textPaint.textSize = 9.5f * d
+            textPaint.textSize = 10.5f * d
             val bits = arrayOf("1", "0", "1", "0", "1", "0")
             for (i in bits.indices) {
                 val p = (phase + i / bits.size.toFloat()) % 1f
@@ -123,7 +123,7 @@ class FiberStatusView @JvmOverloads constructor(
             }
 
             // নিচের বড় ও স্পষ্ট OLT পোর্ট নাম + LASER OK ব্যানার
-            textPaint.textSize = 11.5f * d
+            textPaint.textSize = 12.5f * d
             textPaint.color = Color.parseColor("#6EE7B7")
             val banner = if (oltName.isNotBlank()) "$oltName  •  LASER OK" else "OPTICAL SIGNAL  •  LASER OK"
             canvas.drawText(banner, w / 2f, h - 8f * d, textPaint)
@@ -150,7 +150,7 @@ class FiberStatusView @JvmOverloads constructor(
             drawNode(canvas, onuX, cy, r, d, "#1E293B", "#64748B", "#94A3B8", "LOS")
             drawNode(canvas, rtrX, cy, r, d, "#1E293B", "#64748B", "#94A3B8", "WiFi")
 
-            textPaint.textSize = 11.5f * d
+            textPaint.textSize = 12.5f * d
             textPaint.color = Color.parseColor("#FCA5A5")
             val cutText = if (oltName.isNotBlank()) "$oltName  •  NO LASER (CUT)" else "NO LASER  •  FIBER CUT"
             canvas.drawText(cutText, w / 2f, h - 8f * d, textPaint)
