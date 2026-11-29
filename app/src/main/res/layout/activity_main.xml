@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#220249">
+
     <!-- Top Fixed App Bar -->
     <LinearLayout
         android:id="@+id/topBar"
@@ -15,6 +16,7 @@
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingVertical="12dp">
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="42dp"
             android:layout_height="42dp"
@@ -26,11 +28,14 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/app_logo" />
         </com.google.android.material.card.MaterialCardView>
+
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="12dp"
+            android:layout_weight="1"
             android:orientation="vertical">
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -38,6 +43,7 @@
                 android:textColor="#FFFFFF"
                 android:textSize="16.5sp"
                 android:textStyle="bold" />
+
             <TextView
                 android:id="@+id/tvTopSubtitle"
                 android:layout_width="wrap_content"
@@ -46,18 +52,21 @@
                 android:textColor="#E879F9"
                 android:textSize="12sp" />
         </LinearLayout>
+
         <ImageView
             android:id="@+id/btnTopTheme"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:padding="7dp"
             android:src="@drawable/ic_top_palette" />
+
         <ImageView
             android:id="@+id/btnTopRefresh"
             android:layout_width="38dp"
             android:layout_height="38dp"
             android:padding="7dp"
             android:src="@drawable/ic_top_refresh" />
+
         <ImageView
             android:id="@+id/btnTopLogout"
             android:layout_width="38dp"
@@ -65,12 +74,14 @@
             android:padding="7dp"
             android:src="@drawable/ic_top_logout" />
     </LinearLayout>
+
     <View
         android:id="@+id/topAccentLine"
         android:layout_width="match_parent"
         android:layout_height="2dp"
         android:layout_below="@id/topBar"
         android:background="#C084FC" />
+
     <!-- Main Scrollable Content Area -->
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
@@ -78,14 +89,17 @@
         android:layout_height="match_parent"
         android:layout_above="@id/bottomNavBar"
         android:layout_below="@id/topAccentLine">
+
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="14dp">
+
                 <!-- ==================== TAB 1: HOME ==================== -->
                 <LinearLayout
                     android:id="@+id/viewHome"
@@ -93,6 +107,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="visible">
+
                     <!-- Package Hero Card (Shows Package Name + Package Price + Real Balance) -->
                     <LinearLayout
                         android:id="@+id/cardPackageHero"
@@ -100,13 +115,15 @@
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_package_card"
                         android:gravity="center_vertical"
-                        android:orientation="vertical"
+                        android:orientation="horizontal"
                         android:padding="20dp">
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:orientation="vertical">
+
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -114,6 +131,7 @@
                                 android:textColor="#CBD5E1"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
+
                             <TextView
                                 android:id="@+id/tvHomePackageName"
                                 android:layout_width="wrap_content"
@@ -123,6 +141,7 @@
                                 android:textColor="#FFFFFF"
                                 android:textSize="24sp"
                                 android:textStyle="bold" />
+
                             <TextView
                                 android:id="@+id/tvHomeOnlineBadge"
                                 android:layout_width="wrap_content"
@@ -133,12 +152,14 @@
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <!-- Right Side: Balance Badge & Package Monthly Price Badge -->
                         <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:gravity="end"
                             android:orientation="vertical">
+
                             <TextView
                                 android:id="@+id/tvHomeBillAmount"
                                 android:layout_width="wrap_content"
@@ -150,6 +171,7 @@
                                 android:textColor="#4ADE80"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
+
                             <TextView
                                 android:id="@+id/tvHomePackagePrice"
                                 android:layout_width="wrap_content"
@@ -164,6 +186,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
                     
                     <!-- Dedicated Live Fiber & Connection Status Card -->
                     <LinearLayout
@@ -175,10 +198,13 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="16dp">
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_weight="1"
                             android:orientation="vertical">
+
                             <TextView
                                 android:id="@+id/tvConnStatusLabel"
                                 android:layout_width="wrap_content"
@@ -187,6 +213,7 @@
                                 android:textColor="#94A3B8"
                                 android:textSize="10.5sp"
                                 android:textStyle="bold" />
+
                             <TextView
                                 android:id="@+id/tvConnBigStatus"
                                 android:layout_width="wrap_content"
@@ -196,6 +223,7 @@
                                 android:textColor="#34D399"
                                 android:textSize="22sp"
                                 android:textStyle="bold" />
+
                             <TextView
                                 android:id="@+id/tvConnSubStatus"
                                 android:layout_width="wrap_content"
@@ -206,12 +234,14 @@
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <com.mamavhuk.ddnportal.pro.FiberStatusView
                             android:id="@+id/fiberStatusView"
                             android:layout_width="match_parent"
-                            android:layout_height="76dp" 
-            android:layout_marginTop="8dp" />
+                            android:layout_height="74dp" 
+            android:layout_marginTop="6dp" />
                     </LinearLayout>
+
                     <!-- 2-Column Row: Expiry Date & Live Speed (Crisp Vector Icons) -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -219,6 +249,7 @@
                         android:layout_marginTop="12dp"
                         android:orientation="horizontal"
                         android:weightSum="2">
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -227,6 +258,7 @@
                             android:background="@drawable/bg_dark_card"
                             android:orientation="vertical"
                             android:padding="16dp">
+
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -236,6 +268,7 @@
                                 android:textColor="#94A3B8"
                                 android:textSize="12.5sp"
                                 app:drawableStartCompat="@drawable/ic_calendar_modern" />
+
                             <TextView
                                 android:id="@+id/tvHomeExpiry"
                                 android:layout_width="wrap_content"
@@ -246,6 +279,7 @@
                                 android:textSize="16sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -254,6 +288,7 @@
                             android:background="@drawable/bg_dark_card"
                             android:orientation="vertical"
                             android:padding="16dp">
+
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -263,6 +298,7 @@
                                 android:textColor="#94A3B8"
                                 android:textSize="12.5sp"
                                 app:drawableStartCompat="@drawable/ic_bolt_modern" />
+
                             <TextView
                                 android:id="@+id/tvHomeLiveSpeed"
                                 android:layout_width="wrap_content"
@@ -274,6 +310,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
                     <!-- This Month Total Usage Card -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -282,6 +319,7 @@
                         android:background="@drawable/bg_dark_card"
                         android:orientation="vertical"
                         android:padding="18dp">
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -304,12 +342,14 @@
                                 android:textSize="17sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="14dp"
                             android:orientation="horizontal"
                             android:weightSum="2">
+
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
@@ -331,6 +371,7 @@
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
+
                             <LinearLayout
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
@@ -355,6 +396,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
+
                     <!-- Daily Data Dual Bar Chart Card -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -363,6 +405,7 @@
                         android:background="@drawable/bg_dark_card"
                         android:orientation="vertical"
                         android:padding="16dp">
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -396,6 +439,7 @@
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <com.mamavhuk.ddnportal.pro.DailyBarChartView
                             android:id="@+id/dailyBarChart"
                             android:layout_width="match_parent"
@@ -403,6 +447,7 @@
                             android:layout_marginTop="12dp" />
                     </LinearLayout>
                 </LinearLayout>
+
                 <!-- ==================== TAB 2: SPEED & SESSIONS ==================== -->
                 <LinearLayout
                     android:id="@+id/viewSpeed"
@@ -410,11 +455,13 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:weightSum="2">
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -439,6 +486,7 @@
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -464,6 +512,7 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -471,6 +520,7 @@
                         android:background="@drawable/bg_dark_card"
                         android:orientation="vertical"
                         android:padding="16dp">
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -491,12 +541,14 @@
                                 android:textSize="12.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <com.mamavhuk.ddnportal.pro.SpeedGraphView
                             android:id="@+id/liveLineGraph"
                             android:layout_width="match_parent"
                             android:layout_height="170dp"
                             android:layout_marginTop="10dp" />
                     </LinearLayout>
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -506,12 +558,14 @@
                         android:textColor="#FFFFFF"
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
+
                     <LinearLayout
                         android:id="@+id/llSpeedSessionsContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
                 </LinearLayout>
+
                 <!-- ==================== TAB 3: PAYMENTS ==================== -->
                 <LinearLayout
                     android:id="@+id/viewPayments"
@@ -519,6 +573,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -555,6 +610,7 @@
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
                     <LinearLayout
                         android:id="@+id/llPaymentsContainer"
                         android:layout_width="match_parent"
@@ -562,6 +618,7 @@
                         android:layout_marginTop="12dp"
                         android:orientation="vertical" />
                 </LinearLayout>
+
                 <!-- ==================== TAB 4: COMPLAIN ==================== -->
                 <LinearLayout
                     android:id="@+id/viewComplain"
@@ -569,6 +626,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
@@ -576,6 +634,7 @@
                         android:textColor="#FFFFFF"
                         android:textSize="17sp"
                         android:textStyle="bold" />
+
                     <LinearLayout
                         android:id="@+id/llTicketsContainer"
                         android:layout_width="match_parent"
@@ -583,6 +642,7 @@
                         android:layout_marginTop="12dp"
                         android:orientation="vertical" />
                 </LinearLayout>
+
                 <!-- ==================== TAB 5: CLOUD ==================== -->
                 <LinearLayout
                     android:id="@+id/viewCloud"
@@ -590,12 +650,14 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_package_card"
                         android:orientation="vertical"
                         android:padding="18dp">
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -632,6 +694,7 @@
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
@@ -673,6 +736,7 @@
                                 android:textStyle="bold"
                                 app:cornerRadius="10dp" />
                         </LinearLayout>
+
                         <Button
                             android:id="@+id/btnCloudSyncNow"
                             android:layout_width="match_parent"
@@ -686,6 +750,7 @@
                             android:textStyle="bold"
                             app:cornerRadius="12dp" />
                     </LinearLayout>
+
                     <TextView
                         android:id="@+id/tvCloudSectionTitle"
                         android:layout_width="wrap_content"
@@ -696,12 +761,14 @@
                         android:textColor="#FFFFFF"
                         android:textSize="14.5sp"
                         android:textStyle="bold" />
+
                     <LinearLayout
                         android:id="@+id/llCloudMonthsContainer"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical" />
                 </LinearLayout>
+
                 <!-- ==================== TAB 6: PROFILE & ABOUT ==================== -->
                 <LinearLayout
                     android:id="@+id/viewProfile"
@@ -709,6 +776,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:visibility="gone">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -716,6 +784,7 @@
                         android:gravity="center"
                         android:orientation="vertical"
                         android:padding="22dp">
+
                         <com.google.android.material.card.MaterialCardView
                             android:layout_width="76dp"
                             android:layout_height="76dp"
@@ -726,6 +795,7 @@
                                 android:scaleType="centerCrop"
                                 android:src="@drawable/app_logo" />
                         </com.google.android.material.card.MaterialCardView>
+
                         <TextView
                             android:id="@+id/tvProfName"
                             android:layout_width="wrap_content"
@@ -735,6 +805,7 @@
                             android:textColor="#FFFFFF"
                             android:textSize="19sp"
                             android:textStyle="bold" />
+
                         <TextView
                             android:id="@+id/tvProfEmail"
                             android:layout_width="wrap_content"
@@ -744,6 +815,7 @@
                             android:textColor="#34D399"
                             android:textSize="13sp" />
                     </LinearLayout>
+
                     <LinearLayout
                         android:id="@+id/llProfileDetailsContainer"
                         android:layout_width="match_parent"
@@ -751,9 +823,11 @@
                         android:layout_marginTop="12dp"
                         android:orientation="vertical" />
                 </LinearLayout>
+
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
     <!-- Modern 2026 Bottom Navigation Bar (Pure Vector Icons, Zero Emojis) -->
     <LinearLayout
         android:id="@+id/bottomNavBar"
@@ -766,6 +840,7 @@
         android:paddingHorizontal="6dp"
         android:paddingVertical="6dp"
         android:weightSum="6">
+
         <TextView
             android:id="@+id/navHome"
             android:layout_width="0dp"
@@ -782,6 +857,7 @@
             android:textStyle="bold"
             app:drawableTint="#34D399"
             app:drawableTopCompat="@drawable/ic_nav_home" />
+
         <TextView
             android:id="@+id/navSpeed"
             android:layout_width="0dp"
@@ -796,6 +872,7 @@
             android:textSize="11sp"
             app:drawableTint="#94A3B8"
             app:drawableTopCompat="@drawable/ic_nav_speed" />
+
         <TextView
             android:id="@+id/navPayments"
             android:layout_width="0dp"
@@ -810,6 +887,7 @@
             android:textSize="11sp"
             app:drawableTint="#94A3B8"
             app:drawableTopCompat="@drawable/ic_nav_payments" />
+
         <TextView
             android:id="@+id/navComplain"
             android:layout_width="0dp"
@@ -824,6 +902,7 @@
             android:textSize="11sp"
             app:drawableTint="#94A3B8"
             app:drawableTopCompat="@drawable/ic_nav_complain" />
+
         <TextView
             android:id="@+id/navCloud"
             android:layout_width="0dp"
@@ -838,6 +917,7 @@
             android:textSize="11sp"
             app:drawableTint="#94A3B8"
             app:drawableTopCompat="@drawable/ic_nav_cloud" />
+
         <TextView
             android:id="@+id/navProfile"
             android:layout_width="0dp"
