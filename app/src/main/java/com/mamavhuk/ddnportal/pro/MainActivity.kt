@@ -381,6 +381,22 @@ class MainActivity : AppCompatActivity() {
             }
 
             val live = repo.fetchLiveSession()
+                val prefs = getSharedPreferences("ddn_prefs", MODE_PRIVATE)
+                val savedOlt = prefs.getString("last_olt_name", "") ?: ""
+                if (live != null && !live.oltInfo.isNullOrBlank()) {
+                    prefs.edit().putString("last_olt_name", live.oltInfo).apply()
+                    binding.fiberStatusView.oltName = live.oltInfo
+                } else if (savedOlt.isNotBlank()) {
+                    binding.fiberStatusView.oltName = savedOlt
+                }
+                val isLineOnline = (live != null)
+                runOnUiThread {
+                    updateConnectionStatusCard(isLineOnline)
+                    if (cachedProfile != null) {
+                        binding.tvTopSubtitle.text = "${if (isLineOnline) "Online" else "Offline"} • ${cachedProfile!!.clientId}"
+                        binding.tvHomeOnlineBadge.text = if (isLineOnline) "• ONLINE • Active" else "• OFFLINE • Fiber Cut / LOS"
+                    }
+                }
             if (live != null) {
                 activeSessionId = live.sessionId
                     if (!live.oltInfo.isNullOrBlank()) binding.fiberStatusView.oltName = live.oltInfo
@@ -392,7 +408,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            cachedSessions = repo.fetchCloudSessions()
+            if (live == null) {
+                    activeSessionId = ""
+                    activeDownMb = 0.0
+                    activeUpMb = 0.0
+                }
+                cachedSessions = repo.fetchCloudSessions()
             cachedPayments = repo.fetchPaymentHistory()
             cachedTickets = repo.fetchTicketCategories()
 
